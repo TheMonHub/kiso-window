@@ -6,6 +6,8 @@ project(KisoWindow
         LANGUAGES C
 )
 
+option(INSTALL "" OFF)
+
 set(CMAKE_C_STANDARD 23)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS ON)
@@ -46,3 +48,14 @@ endif()
 target_include_directories(kiso-window PRIVATE
         _deps
 )
+
+if(INSTALL)
+    install(TARGETS kiso-window
+            LIBRARY DESTINATION ${INST_LIBDIR}
+            RUNTIME DESTINATION ${INST_LIBDIR}
+    )
+
+    install(DIRECTORY lua/
+            DESTINATION ${INST_LUADIR}
+    )
+endif()

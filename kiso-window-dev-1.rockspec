@@ -19,6 +19,6 @@ build = {
     variables = {
         INST_LIBDIR = "$(LIBDIR)",
         INST_LUADIR = "$(LUADIR)",
-        LUA_INCDIR = "$(LUA_INCDIR)",
+        INSTALL = "ON"
     }
 }
