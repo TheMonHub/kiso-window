@@ -1,0 +1,48 @@
+cmake_minimum_required(VERSION 4.4)
+
+project(KisoWindow
+        DESCRIPTION "A window module for KISO framework."
+        HOMEPAGE_URL https://github.com/TheMonHub/kiso-window
+        LANGUAGES C
+)
+
+set(CMAKE_C_STANDARD 23)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS ON)
+
+include(FetchContent)
+
+set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
+set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
+if(DEFINED ENV{TERMUX_VERSION})
+    set(HAVE_MEMFD_CREATE OFF CACHE BOOL "" FORCE)
+endif()
+
+FetchContent_Declare(
+        glfw
+        GIT_REPOSITORY https://github.com/glfw/glfw.git
+        GIT_TAG        3.4
+)
+FetchContent_MakeAvailable(glfw)
+
+add_library(kiso-window MODULE
+        src/kiso_window.c
+        src/kiso_window.h
+        _deps/stb_image.h
+        _deps/tinyfiledialogs.c
+        _deps/tinyfiledialogs.h
+)
+
+target_link_libraries(kiso-window PRIVATE
+        glfw
+)
+
+if(WIN32)
+    target_link_libraries(kiso-window PRIVATE comdlg32 ole32)
+endif()
+
+target_include_directories(kiso-window PRIVATE
+        _deps
+)
