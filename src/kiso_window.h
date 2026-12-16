@@ -4,6 +4,11 @@
 #include <GLFW/glfw3.h>
 
 typedef enum {
+    kWayland,
+    kX11
+} LinuxPlatform;
+
+typedef enum {
     kNoOpenGl = 0,
     kOpenGl = 1,
     kOpenGlEs = 2,
@@ -20,6 +25,9 @@ typedef struct {
     int floating;
     int maximized;
     int transparent;
+    int auto_minimize;
+    int mouse_passthrough;
+    int focus_on_show;
 
     int opengl_api;
     int opengl_major;
@@ -62,8 +70,9 @@ typedef enum {
     kLocked = 0x00034003
 } MouseMode;
 
-int Initialize();
+int Initialize(LinuxPlatform linux_platform);
 void Finalize();
+void GetGlfwError(const char **error);
 
 GLFWwindow *CreateWindow(const WindowCreateOption *option);
 

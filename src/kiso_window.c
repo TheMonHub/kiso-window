@@ -5,12 +5,19 @@
 #include <tinyfiledialogs.h>
 #include <GLFW/glfw3.h>
 
-int Initialize() {
+int Initialize(const LinuxPlatform linux_platform) {
+#ifdef __linux__
+    glfwInitHint(GLFW_PLATFORM, x11_or_wayland ? GLFW_PLATFORM_X11 : GLFW_PLATFORM_WAYLAND);
+#endif
     return glfwInit();
 }
 
 void Finalize() {
     return glfwTerminate();
+}
+
+void GetGlfwError(const char **error) {
+    glfwGetError(error);
 }
 
 GLFWwindow *CreateWindow(const WindowCreateOption *option) {
@@ -23,6 +30,9 @@ GLFWwindow *CreateWindow(const WindowCreateOption *option) {
     glfwWindowHint(GLFW_FLOATING, option->floating ? GLFW_TRUE : GLFW_FALSE);
     glfwWindowHint(GLFW_MAXIMIZED, option->maximized ? GLFW_TRUE : GLFW_FALSE);
     glfwWindowHint(GLFW_TRANSPARENT_FRAMEBUFFER, option->transparent ? GLFW_TRUE : GLFW_FALSE);
+    glfwWindowHint(GLFW_AUTO_ICONIFY, option->auto_minimize ? GLFW_TRUE : GLFW_FALSE);
+    glfwWindowHint(GLFW_MOUSE_PASSTHROUGH, option->mouse_passthrough ? GLFW_TRUE : GLFW_FALSE);
+    glfwWindowHint(GLFW_FOCUS_ON_SHOW, option->focus_on_show ? GLFW_TRUE : GLFW_FALSE);
 
     switch (option->opengl_api) {
         case kNoOpenGl:
