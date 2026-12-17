@@ -4,8 +4,8 @@
 #include <GLFW/glfw3.h>
 
 typedef enum {
-    kWayland,
-    kX11
+    kWayland = 0,
+    kX11 = 1
 } LinuxPlatform;
 
 typedef enum {
