@@ -14,6 +14,12 @@ typedef enum {
     kOpenGlEs = 2,
 } OpenGlApi;
 
+typedef enum {
+    kWindowed,
+    kBorderlessFullscreen,
+    kExclusiveFullscreen
+} WindowMode;
+
 typedef struct {
     int width;
     int height;
@@ -32,6 +38,10 @@ typedef struct {
     int opengl_api;
     int opengl_major;
     int opengl_minor;
+
+    int monitor_index;
+    WindowMode mode;
+    int refresh_rate;
 } WindowCreateOption;
 
 typedef struct {
@@ -70,11 +80,41 @@ typedef enum {
     kLocked = 0x00034003
 } MouseMode;
 
+typedef struct {
+    int width;
+    int height;
+    int refresh_rate;
+    int red_bits;
+    int green_bits;
+    int blue_bits;
+} VideoMode;
+
+typedef struct {
+    int index;
+    const char *name;
+    int x;
+    int y;
+    int width;
+    int height;
+    int refresh_rate;
+    bool is_primary;
+} MonitorInfo;
+
 int Initialize(LinuxPlatform linux_platform);
 void Finalize();
 void GetGlfwError(const char **error);
 
 GLFWwindow *CreateWindow(const WindowCreateOption *option);
+
+MonitorInfo *GetMonitors(int *count);
+
+void SetWindowMode(GLFWwindow *window, WindowMode mode, int monitor_index, int width, int height, int refresh_rate);
+WindowMode GetWindowMode(GLFWwindow *window);
+
+VideoMode *GetAvailableVideoModes(int monitor_index, int *count);
+VideoMode GetCurrentVideoMode(int monitor_index);
+
+int GetWindowMonitorIndex(GLFWwindow *window);
 
 int ShouldWindowClose(GLFWwindow *window);
 void SetWindowShouldClose(GLFWwindow *window, int shouldClose);

@@ -5,6 +5,63 @@
 #include <tinyfiledialogs.h>
 #include <GLFW/glfw3.h>
 
+typedef struct {
+    WindowMode current_mode;
+    int saved_x;
+    int saved_y;
+    int saved_width;
+    int saved_height;
+} WindowState;
+
+static GLFWmonitor *GetCurrentMonitor(GLFWwindow *window) {
+    int monitor_count;
+    GLFWmonitor **monitors = glfwGetMonitors(&monitor_count);
+    if (!monitors || monitor_count == 0) {
+        return glfwGetPrimaryMonitor();
+    }
+
+    int wx, wy, ww, wh;
+    glfwGetWindowPos(window, &wx, &wy);
+    glfwGetWindowSize(window, &ww, &wh);
+
+    GLFWmonitor *best_monitor = glfwGetPrimaryMonitor();
+    int best_overlap = 0;
+
+    for (int i = 0; i < monitor_count; i++) {
+        int mx, my;
+        glfwGetMonitorPos(monitors[i], &mx, &my);
+        const GLFWvidmode *mode = glfwGetVideoMode(monitors[i]);
+        if (!mode) continue;
+
+        const int overlap_x = (wx + ww < mx + mode->width ? wx + ww : mx + mode->width) - (wx > mx ? wx : mx);
+        const int overlap_y = (wy + wh < my + mode->height ? wy + wh : my + mode->height) - (wy > my ? wy : my);
+
+        if (overlap_x > 0 && overlap_y > 0) {
+            const int overlap = overlap_x * overlap_y;
+            if (overlap > best_overlap) {
+                best_overlap = overlap;
+                best_monitor = monitors[i];
+            }
+        }
+    }
+
+    return best_monitor;
+}
+
+static GLFWmonitor *ResolveMonitor(GLFWwindow *window, const int monitor_index) {
+    int count = 0;
+    GLFWmonitor **monitors = glfwGetMonitors(&count);
+    if (!monitors || count <= 0) {
+        return glfwGetPrimaryMonitor();
+    }
+
+    if (monitor_index >= 0 && monitor_index < count) {
+        return monitors[monitor_index];
+    }
+
+    return window ? GetCurrentMonitor(window) : glfwGetPrimaryMonitor();
+}
+
 int Initialize(const LinuxPlatform linux_platform) {
 #ifdef __linux__
     glfwInitHint(GLFW_PLATFORM, linux_platform ? GLFW_PLATFORM_X11 : GLFW_PLATFORM_WAYLAND);
@@ -61,7 +118,192 @@ GLFWwindow *CreateWindow(const WindowCreateOption *option) {
             return nullptr;
     }
 
-    return glfwCreateWindow(option->width, option->height, option->title, nullptr, nullptr);
+    GLFWmonitor *monitor = nullptr;
+    int width = option->width;
+    int height = option->height;
+
+    if (option->mode == kBorderlessFullscreen) {
+        monitor = ResolveMonitor(nullptr, option->monitor_index);
+        const GLFWvidmode *vidmode = glfwGetVideoMode(monitor);
+        if (vidmode) {
+            glfwWindowHint(GLFW_RED_BITS, vidmode->redBits);
+            glfwWindowHint(GLFW_GREEN_BITS, vidmode->greenBits);
+            glfwWindowHint(GLFW_BLUE_BITS, vidmode->blueBits);
+            glfwWindowHint(GLFW_REFRESH_RATE, vidmode->refreshRate);
+            width = vidmode->width;
+            height = vidmode->height;
+        }
+    } else if (option->mode == kExclusiveFullscreen) {
+        monitor = ResolveMonitor(nullptr, option->monitor_index);
+        glfwWindowHint(GLFW_REFRESH_RATE, option->refresh_rate > 0 ? option->refresh_rate : GLFW_DONT_CARE);
+    }
+
+    GLFWwindow *window = glfwCreateWindow(width, height, option->title, monitor, nullptr);
+    if (!window) {
+        return nullptr;
+    }
+
+    WindowState *state = malloc(sizeof(WindowState));
+    if (state) {
+        state->current_mode = option->mode;
+        state->saved_x = 100;
+        state->saved_y = 100;
+        state->saved_width = option->width;
+        state->saved_height = option->height;
+
+        if (option->mode == kWindowed) {
+            glfwGetWindowPos(window, &state->saved_x, &state->saved_y);
+        }
+        glfwSetWindowUserPointer(window, state);
+    }
+
+    return window;
+}
+
+MonitorInfo *GetMonitors(int *count) {
+    if (!count) return nullptr;
+    *count = 0;
+
+    int glfw_count = 0;
+    GLFWmonitor **monitors = glfwGetMonitors(&glfw_count);
+    if (!monitors || glfw_count <= 0) return nullptr;
+
+    MonitorInfo *list = malloc(sizeof(MonitorInfo) * (size_t)glfw_count);
+    if (!list) return nullptr;
+
+    const GLFWmonitor *primary = glfwGetPrimaryMonitor();
+
+    for (int i = 0; i < glfw_count; i++) {
+        int x = 0, y = 0;
+        glfwGetMonitorPos(monitors[i], &x, &y);
+        const GLFWvidmode *mode = glfwGetVideoMode(monitors[i]);
+
+        list[i] = (MonitorInfo){
+            .index = i,
+            .name = glfwGetMonitorName(monitors[i]),
+            .x = x,
+            .y = y,
+            .width = mode ? mode->width : 0,
+            .height = mode ? mode->height : 0,
+            .refresh_rate = mode ? mode->refreshRate : 0,
+            .is_primary = (monitors[i] == primary)
+        };
+    }
+
+    *count = glfw_count;
+    return list;
+}
+
+void SetWindowMode(GLFWwindow *window, const WindowMode mode, const int monitor_index, const int width, const int height, const int refresh_rate) {
+    WindowState *state = (WindowState *)glfwGetWindowUserPointer(window);
+    if (!state) return;
+
+    if (state->current_mode == kWindowed && mode != kWindowed) {
+        glfwGetWindowPos(window, &state->saved_x, &state->saved_y);
+        glfwGetWindowSize(window, &state->saved_width, &state->saved_height);
+    }
+
+    GLFWmonitor *monitor = ResolveMonitor(window, monitor_index);
+    const GLFWvidmode *vidmode = glfwGetVideoMode(monitor);
+
+    switch (mode) {
+        case kWindowed:
+        {
+            const int w = width > 0 ? width : state->saved_width;
+            const int h = height > 0 ? height : state->saved_height;
+            glfwSetWindowMonitor(window, nullptr, state->saved_x, state->saved_y, w, h, 0);
+            break;
+        }
+        case kBorderlessFullscreen:
+        {
+            if (vidmode) {
+                glfwSetWindowMonitor(window, monitor, 0, 0, vidmode->width, vidmode->height, vidmode->refreshRate);
+            }
+            break;
+        }
+        case kExclusiveFullscreen:
+        {
+            const int w = width > 0 ? width : (vidmode ? vidmode->width : state->saved_width);
+            const int h = height > 0 ? height : (vidmode ? vidmode->height : state->saved_height);
+            const int hz = refresh_rate > 0 ? refresh_rate : GLFW_DONT_CARE;
+            glfwSetWindowMonitor(window, monitor, 0, 0, w, h, hz);
+            break;
+        }
+    }
+
+    state->current_mode = mode;
+}
+
+WindowMode GetWindowMode(GLFWwindow *window) {
+    const WindowState *state = (WindowState *)glfwGetWindowUserPointer(window);
+    return state ? state->current_mode : kWindowed;
+}
+
+VideoMode *GetAvailableVideoModes(const int monitor_index, int *count) {
+    if (!count) {
+        return nullptr;
+    }
+    *count = 0;
+
+    GLFWmonitor *monitor = ResolveMonitor(nullptr, monitor_index);
+    if (!monitor) {
+        return nullptr;
+    }
+
+    int glfw_count = 0;
+    const GLFWvidmode *glfw_modes = glfwGetVideoModes(monitor, &glfw_count);
+    if (!glfw_modes || glfw_count <= 0) {
+        return nullptr;
+    }
+
+    VideoMode *modes = malloc(sizeof(VideoMode) * (size_t)glfw_count);
+    if (!modes) {
+        return nullptr;
+    }
+
+    for (int i = 0; i < glfw_count; i++) {
+        modes[i] = (VideoMode){
+            .width = glfw_modes[i].width,
+            .height = glfw_modes[i].height,
+            .refresh_rate = glfw_modes[i].refreshRate,
+            .red_bits = glfw_modes[i].redBits,
+            .green_bits = glfw_modes[i].greenBits,
+            .blue_bits = glfw_modes[i].blueBits
+        };
+    }
+
+    *count = glfw_count;
+    return modes;
+}
+
+VideoMode GetCurrentVideoMode(const int monitor_index) {
+    GLFWmonitor *monitor = ResolveMonitor(nullptr, monitor_index);
+    const GLFWvidmode *mode = monitor ? glfwGetVideoMode(monitor) : nullptr;
+
+    if (!mode) {
+        return (VideoMode){0};
+    }
+
+    return (VideoMode){
+        .width = mode->width,
+        .height = mode->height,
+        .refresh_rate = mode->refreshRate,
+        .red_bits = mode->redBits,
+        .green_bits = mode->greenBits,
+        .blue_bits = mode->blueBits
+    };
+}
+
+int GetWindowMonitorIndex(GLFWwindow *window) {
+    const GLFWmonitor *current = GetCurrentMonitor(window);
+    int count = 0;
+    GLFWmonitor **monitors = glfwGetMonitors(&count);
+    for (int i = 0; i < count; i++) {
+        if (monitors[i] == current) {
+            return i;
+        }
+    }
+    return 0;
 }
 
 int ShouldWindowClose(GLFWwindow *window) {
@@ -77,6 +319,7 @@ void SetWindowCloseCallback(GLFWwindow *window, const GLFWwindowclosefun callbac
 }
 
 void DestroyWindow(GLFWwindow *window) {
+    free(glfwGetWindowUserPointer(window));
     glfwDestroyWindow(window);
 }
 
@@ -267,8 +510,8 @@ void SetInputCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, un
     glfwSetCharCallback(window, callback);
 }
 
-int GetKeyPressed(GLFWwindow *window, int key) {
-    return glfwGetKey(window, GLFW_KEY_W);
+int GetKeyPressed(GLFWwindow *window, const int key) {
+    return glfwGetKey(window, key);
 }
 
 void SetKeyCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, int key, int scancode, int action, int mods)) {
