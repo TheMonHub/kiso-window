@@ -7,7 +7,7 @@
 
 int Initialize(const LinuxPlatform linux_platform) {
 #ifdef __linux__
-    glfwInitHint(GLFW_PLATFORM, x11_or_wayland ? GLFW_PLATFORM_X11 : GLFW_PLATFORM_WAYLAND);
+    glfwInitHint(GLFW_PLATFORM, linux_platform ? GLFW_PLATFORM_X11 : GLFW_PLATFORM_WAYLAND);
 #endif
     return glfwInit();
 }
