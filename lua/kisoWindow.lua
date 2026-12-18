@@ -223,30 +223,51 @@ kiso.enum.window.mode = {
     ExclusiveFullscreen = ffi.C.kExclusiveFullscreen
 }
 
----@class WindowCreateOption
----@field width integer?
----@field height integer?
----@field title string?
----@field resizable boolean?
----@field visible boolean?
----@field decorated boolean?
----@field focused boolean?
----@field floating boolean?
----@field maximized boolean?
----@field transparent boolean?
----@field auto_minimize boolean?
----@field mouse_passthrough boolean?
----@field focus_on_show boolean?
----@field opengl_api OpenGlApi?
----@field opengl_major integer?
----@field opengl_minor integer?
----@field monitor_index integer?
----@field mode WindowMode?
----@field refresh_rate integer?
+--- @class WindowCreateOption
+--- Initial width of the window in screen coordinates. Overridden by the target monitor's desktop width in borderless fullscreen. Defaults to `800`.
+--- @field width integer?
+--- Initial height of the window in screen coordinates. Overridden by the target monitor's desktop height in borderless fullscreen. Defaults to `600`.
+--- @field height integer?
+--- UTF-8 encoded window title displayed in the title bar. Defaults to `"Window"`.
+--- @field title string?
+--- Whether the windowed-mode window can be resized by the user. Defaults to `true`.
+--- @field resizable boolean?
+--- Whether the window is initially visible upon creation. Defaults to `true`.
+--- @field visible boolean?
+--- Whether the window has standard OS decorations (border, title bar, close widget). Defaults to `true`.
+--- @field decorated boolean?
+--- Whether the window is given input focus when created. Defaults to `true`.
+--- @field focused boolean?
+--- Whether the windowed-mode window stays above other regular windows (always-on-top). Defaults to `false`.
+--- @field floating boolean?
+--- Whether the windowed-mode window is maximized upon creation. Defaults to `false`.
+--- @field maximized boolean?
+--- Whether the window framebuffer supports per-pixel alpha transparency. Defaults to `false`.
+--- @field transparent boolean?
+--- Whether a fullscreen window automatically minimizes on focus loss. Defaults to `true`.
+--- @field auto_minimize boolean?
+--- Whether mouse input passes through the window to windows behind it. Defaults to `false`.
+--- @field mouse_passthrough boolean?
+--- Whether the window takes input focus when shown. Defaults to `true`.
+--- @field focus_on_show boolean?
+--- Graphics client API to initialize. Defaults to `kiso.enum.window.openGlApi.OpenGl`.
+--- @field opengl_api OpenGlApi?
+--- Client API major version number to request (ignored when `opengl_api` is `NoOpenGl`). Defaults to `3`.
+--- @field opengl_major integer?
+--- Client API minor version number to request (ignored when `opengl_api` is `NoOpenGl`). Defaults to `3`.
+--- @field opengl_minor integer?
+--- Zero-based index of the target monitor for fullscreen modes (`0` is the primary monitor). Defaults to `0`.
+--- @field monitor_index integer?
+--- Display mode of the window. Defaults to `kiso.enum.window.mode.Windowed`.
+--- @field mode WindowMode?
+--- Desired refresh rate in Hz for exclusive fullscreen mode (`0` or negative lets the system pick the best match). Ignored in windowed and borderless fullscreen modes. Defaults to `0`.
+--- @field refresh_rate integer?
 
----@class WindowHandle
+--- Window handle.
+--- Internally a pointer to GLFWwindow.
+--- @class WindowHandle: ffi.cdata*
 
---- Initialize the module
+--- Initialize the module.
 --- @param platform PlatformPreference? Prefer which display server if on Linux. Default to Any.
 function M.init(platform)
     if platform == nil then

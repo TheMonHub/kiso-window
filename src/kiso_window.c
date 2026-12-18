@@ -125,14 +125,15 @@ GLFWwindow *CreateWindow(const WindowCreateOption *option) {
     if (option->mode == kBorderlessFullscreen) {
         monitor = ResolveMonitor(nullptr, option->monitor_index);
         const GLFWvidmode *vidmode = glfwGetVideoMode(monitor);
-        if (vidmode) {
-            glfwWindowHint(GLFW_RED_BITS, vidmode->redBits);
-            glfwWindowHint(GLFW_GREEN_BITS, vidmode->greenBits);
-            glfwWindowHint(GLFW_BLUE_BITS, vidmode->blueBits);
-            glfwWindowHint(GLFW_REFRESH_RATE, vidmode->refreshRate);
-            width = vidmode->width;
-            height = vidmode->height;
+        if (!vidmode) {
+            return nullptr;
         }
+        glfwWindowHint(GLFW_RED_BITS, vidmode->redBits);
+        glfwWindowHint(GLFW_GREEN_BITS, vidmode->greenBits);
+        glfwWindowHint(GLFW_BLUE_BITS, vidmode->blueBits);
+        glfwWindowHint(GLFW_REFRESH_RATE, vidmode->refreshRate);
+        width = vidmode->width;
+        height = vidmode->height;
     } else if (option->mode == kExclusiveFullscreen) {
         monitor = ResolveMonitor(nullptr, option->monitor_index);
         glfwWindowHint(GLFW_REFRESH_RATE, option->refresh_rate > 0 ? option->refresh_rate : GLFW_DONT_CARE);
@@ -195,7 +196,7 @@ MonitorInfo *GetMonitors(int *count) {
 }
 
 void SetWindowMode(GLFWwindow *window, const WindowMode mode, const int monitor_index, const int width, const int height, const int refresh_rate) {
-    WindowState *state = (WindowState *)glfwGetWindowUserPointer(window);
+    WindowState *state = glfwGetWindowUserPointer(window);
     if (!state) return;
 
     if (state->current_mode == kWindowed && mode != kWindowed) {
