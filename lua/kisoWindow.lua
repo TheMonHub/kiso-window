@@ -267,6 +267,24 @@ kiso.enum.window.mode = {
 --- Internally a pointer to GLFWwindow.
 --- @class WindowHandle: ffi.cdata*
 
+--- Get error related to the module GLFW internals.
+--- @return string ErrorMessage The error message
+function M.getGlfwError()
+    local error = ffi.new("const char *[1]")
+    lib.GetGlfwError(error)
+    return ffi.string(error[0])
+end
+
+--- Finalize the module.
+--- This function is automatically appended to kiso.callbacks.onExit when initializing.
+function M.fini()
+    lib.Finalize()
+end
+
+function M.pollEvents()
+    lib.PollEvents()
+end
+
 --- Initialize the module.
 --- @param platform PlatformPreference? Prefer which display server if on Linux. Default to Any.
 function M.init(platform)
@@ -283,7 +301,11 @@ function M.init(platform)
     if not isEnum then
         error("Invalid parameter passed to KisoWindow")
     end
-    lib.Initialize(platform)
+    if lib.Initialize(platform) != 1 then
+        error(M.getGlfwError())
+    end
+    table.insert(kiso.callbacks.onExit, M.fini)
+    table.insert(kiso.callbacks.preUpdate, M.pollEvents)
 end
 
 local function parseCreateOption(options)
@@ -315,12 +337,35 @@ local function parseCreateOption(options)
     }
 end
 
+--- Create a new window.
 --- @param option WindowCreateOption? Option for creating the window.
 --- @return WindowHandle? Handle Created window handled. Returns nil if failed.
 function M.new(option)
     option = parseCreateOption(option)
     local ffiOption = ffi.new("WindowCreateOption", option)
-    return lib.CreateWindow(ffiOption)
+    local window = lib.CreateWindow(ffiOption)
+
+    if window == nil then
+        return nil
+    end
+
+    local callback
+    callback = function()
+        if lib.ShouldWindowClose(window) == 1 then
+            lib.DestroyWindow(window)
+            for i, v in ipairs(kiso.callbacks.postUpdate) do
+                if v == callback then
+                    table.remove(kiso.callbacks.postUpdate, i)
+                    break
+                end
+            end
+        end
+    end
+    table.insert(kiso.callbacks.postUpdate, callback)
+
+    return window
 end
+
+
 
 return M
