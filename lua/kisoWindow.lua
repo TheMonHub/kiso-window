@@ -251,7 +251,7 @@ function M.init(platform)
         platform = kiso.enum.window.platformPreference.Any
     end
     local isEnum = false
-    for _, v in ipairs(kiso.enum.window.platformPreference) do
+    for _, v in pairs(kiso.enum.window.platformPreference) do
         if v == platform then
             isEnum = true
             break
