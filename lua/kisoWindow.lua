@@ -174,12 +174,12 @@ void SetKeyCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, int 
 void PollEvents();
 ]]
 
-local buf, err = kiso.searchKaf("kiso-window", kiso.cpath)
-if not buf then
+local path, err = kiso.searchKaf("kiso-window", kiso.cpath)
+if not path then
     error(err)
 end
 
-local libPath = kiso.getLibRealPath(buf)
+local libPath = kiso.getLibRealPath(path)
 if not libPath then
     error("Unable to extract native library '" .. err .. "'")
 end
