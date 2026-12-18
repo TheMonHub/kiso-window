@@ -5,7 +5,8 @@
 
 typedef enum {
     kWayland = 0,
-    kX11 = 1
+    kX11 = 1,
+    kAnyPlatform = 2
 } LinuxPlatform;
 
 typedef enum {
