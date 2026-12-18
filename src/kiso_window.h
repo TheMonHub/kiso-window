@@ -3,8 +3,6 @@
 
 #include <GLFW/glfw3.h>
 
-typedef GLFWwindow GLFWwindow;
-
 typedef enum {
     kWayland = 0,
     kX11 = 1,

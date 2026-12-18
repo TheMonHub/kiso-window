@@ -4,7 +4,7 @@ local M = {}
 local ffi = require("ffi")
 
 ffi.cdef[[
-typedef GLFWwindow GLFWwindow;
+typedef struct GLFWwindow GLFWwindow;
 
 typedef enum {
     kWayland = 0,

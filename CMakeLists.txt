@@ -41,6 +41,10 @@ target_link_libraries(kiso-window PRIVATE
         glfw
 )
 
+set_target_properties(kiso-window PROPERTIES
+        PREFIX ""
+)
+
 if(WIN32)
     target_link_libraries(kiso-window PRIVATE comdlg32 ole32)
 endif()
