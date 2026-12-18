@@ -314,7 +314,7 @@ void SetWindowShouldClose(GLFWwindow *window, const int shouldClose) {
     glfwSetWindowShouldClose(window, shouldClose);
 }
 
-void SetWindowCloseCallback(GLFWwindow *window, const GLFWwindowclosefun callback) {
+void SetWindowCloseCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window)) {
     glfwSetWindowCloseCallback(window, callback);
 }
 

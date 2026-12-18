@@ -4,6 +4,8 @@ local M = {}
 local ffi = require("ffi")
 
 ffi.cdef[[
+typedef GLFWwindow GLFWwindow;
+
 typedef enum {
     kWayland = 0,
     kX11 = 1,
@@ -120,7 +122,7 @@ int GetWindowMonitorIndex(GLFWwindow *window);
 
 int ShouldWindowClose(GLFWwindow *window);
 void SetWindowShouldClose(GLFWwindow *window, int shouldClose);
-void SetWindowCloseCallback(GLFWwindow *window, GLFWwindowclosefun callback);
+void SetWindowCloseCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window));
 
 void DestroyWindow(GLFWwindow *window);
 
