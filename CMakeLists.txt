@@ -39,10 +39,12 @@ add_library(kiso-window-ffi MODULE
 )
 
 if(DEFINED ENV{TERMUX_VERSION})
-    find_library(MATH_LIBRARY m)
-    if(MATH_LIBRARY)
-        target_link_libraries(kiso-window-ffi PRIVATE "${MATH_LIBRARY}")
-    endif()
+    find_library(AndroidLibM
+            NAMES m
+            PATHS /system/lib
+            REQUIRED
+    )
+    target_link_libraries(kiso-window-ffi PRIVATE "${AndroidLibM}")
 endif()
 
 target_link_libraries(kiso-window-ffi PRIVATE
