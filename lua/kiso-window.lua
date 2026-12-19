@@ -174,7 +174,7 @@ void SetKeyCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, int 
 void PollEvents();
 ]]
 
-local glfwPath, glfwErr = kiso.searchKaf("glfw3", kiso.cpath)
+local glfwPath, glfwErr = kiso.searchKaf("glfw", kiso.cpath)
 if not glfwPath then
     error(glfwErr)
 end
