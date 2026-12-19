@@ -26,6 +26,15 @@ set_target_properties(kiso-window-ffi PROPERTIES
         PREFIX ""
 )
 
+if(DEFINED ENV{TERMUX_VERSION})
+    find_library(AndroidLibM
+            NAMES m
+            PATHS /system/lib
+            REQUIRED
+    )
+    target_link_libraries(kiso-window-ffi PRIVATE "${AndroidLibM}")
+endif()
+
 if(WIN32)
     target_link_libraries(kiso-window-ffi PRIVATE comdlg32 ole32)
 endif()

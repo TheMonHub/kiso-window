@@ -186,16 +186,6 @@ bool IsWindowIconified(GLFWwindow *window);
 bool IsMouseButtonDown(GLFWwindow *window, int button);
 ]]
 
-local glfwPath, glfwErr = kiso.searchKaf("glfw", kiso.cpath)
-if not glfwPath then
-    error(glfwErr)
-end
-
-local glfwLibPath = kiso.getLibRealPath(glfwPath)
-if not glfwLibPath then
-    error("Unable to extract GLFW native library '" .. glfwPath .. "'")
-end
-
 local path, pathErr = kiso.searchKaf("kiso-window-ffi", kiso.cpath)
 if not path then
     error(pathErr)
@@ -205,6 +195,8 @@ local libPath = kiso.getLibRealPath(path)
 if not libPath then
     error("Unable to extract native library '" .. path .. "'")
 end
+
+local glfwLibPath = require("glfw")
 
 local lib = ffi.load(libPath)
 if not lib.LoadGlfw(glfwLibPath) then
