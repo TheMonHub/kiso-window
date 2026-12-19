@@ -159,7 +159,6 @@ static void kiso_clear_glfw_pfns() {
         }
 
         (void)dlerror();
-        KISO_GLFW_LOG("dlopen path=%s", lib_path);
         kiso_glfw_handle = dlopen(lib_path, RTLD_NOW | RTLD_LOCAL);
         if (!kiso_glfw_handle) {
             const char *err = dlerror();
@@ -188,7 +187,6 @@ static void kiso_clear_glfw_pfns() {
     }
 
     static void kiso_unload_glfw_symbols() {
-        KISO_GLFW_LOG("unload handle=%p", kiso_glfw_handle);
         kiso_clear_glfw_pfns();
         if (kiso_glfw_handle) {
             (void)dlerror();
