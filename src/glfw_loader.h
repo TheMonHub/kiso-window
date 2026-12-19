@@ -109,7 +109,6 @@ static void kiso_clear_glfw_pfns() {
         wchar_t wpath[wlen];
         MultiByteToWideChar(CP_UTF8, 0, lib_path, -1, wpath, wlen);
 
-        KISO_GLFW_LOG("LoadLibraryW path=%s", lib_path);
         kiso_glfw_handle = LoadLibraryW(wpath);
         if (!kiso_glfw_handle) {
             KISO_GLFW_LOG("LoadLibraryW failed err=%lu path=%s", GetLastError(), lib_path);
@@ -131,7 +130,6 @@ static void kiso_clear_glfw_pfns() {
         KISO_GLFW_FUNCTIONS(LOAD_GLFW_SYM)
         #undef LOAD_GLFW_SYM
 
-        KISO_GLFW_LOG("loaded %d GLFW symbols from %s", loaded, lib_path);
         return true;
     }
 
@@ -181,8 +179,6 @@ static void kiso_clear_glfw_pfns() {
             loaded++;
         KISO_GLFW_FUNCTIONS(LOAD_GLFW_SYM)
         #undef LOAD_GLFW_SYM
-
-        KISO_GLFW_LOG("loaded %d GLFW symbols from %s", loaded, lib_path);
         return true;
     }
 

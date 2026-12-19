@@ -1157,4 +1157,11 @@ function M.isMinimized(handle)
     return lib.IsWindowIconified(handle)
 end
 
+--- Checks whether the window has input focus.
+--- @param handle WindowHandle
+--- @return boolean
+function M.isFocused(handle)
+    return lib.IsWindowFocused(handle)
+end
+
 return M
