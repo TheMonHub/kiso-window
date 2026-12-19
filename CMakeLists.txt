@@ -38,7 +38,7 @@ add_library(kiso-window-ffi MODULE
         _deps/tinyfiledialogs.h
 )
 
-if(UNIX AND NOT APPLE)
+if(DEFINED ENV{TERMUX_VERSION})
     find_library(MATH_LIBRARY m)
     if(MATH_LIBRARY)
         target_link_libraries(kiso-window-ffi PRIVATE "${MATH_LIBRARY}")
