@@ -52,7 +52,9 @@
     X(glfwGetKey) \
     X(glfwSetKeyCallback) \
     X(glfwSetCharCallback) \
-    X(glfwPollEvents)
+    X(glfwPollEvents) \
+    X(glfwGetWindowAttrib) \
+    X(glfwGetMouseButton)
 
 #define DECLARE_GLFW_PFN(fn) static typeof(fn) *pfn_##fn = nullptr;
 KISO_GLFW_FUNCTIONS(DECLARE_GLFW_PFN)
@@ -171,5 +173,7 @@ KISO_GLFW_FUNCTIONS(DECLARE_GLFW_PFN)
 #define glfwSetKeyCallback            pfn_glfwSetKeyCallback
 #define glfwSetCharCallback           pfn_glfwSetCharCallback
 #define glfwPollEvents                pfn_glfwPollEvents
+#define glfwGetWindowAttrib           pfn_glfwGetWindowAttrib
+#define glfwGetMouseButton            pfn_glfwGetMouseButton
 
 #endif // GLFW_LOADER_H
