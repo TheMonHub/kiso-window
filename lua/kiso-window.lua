@@ -174,7 +174,7 @@ void SetKeyCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, int 
 void PollEvents();
 ]]
 
-local path, err = kiso.searchKaf("kiso-window", kiso.cpath)
+local path, err = kiso.searchKaf("kiso-window-ffi", kiso.cpath)
 if not path then
     error(err)
 end

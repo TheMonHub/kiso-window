@@ -30,7 +30,7 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(glfw)
 
-add_library(kiso-window MODULE
+add_library(kiso-window-ffi MODULE
         src/kiso_window.c
         src/kiso_window.h
         _deps/stb_image.h
@@ -41,28 +41,28 @@ add_library(kiso-window MODULE
 if(UNIX AND NOT APPLE)
     find_library(MATH_LIBRARY m)
     if(MATH_LIBRARY)
-        target_link_libraries(kiso-window PRIVATE "${MATH_LIBRARY}")
+        target_link_libraries(kiso-window-ffi PRIVATE "${MATH_LIBRARY}")
     endif()
 endif()
 
-target_link_libraries(kiso-window PRIVATE
+target_link_libraries(kiso-window-ffi PRIVATE
         glfw
 )
 
-set_target_properties(kiso-window PROPERTIES
+set_target_properties(kiso-window-ffi PROPERTIES
         PREFIX ""
 )
 
 if(WIN32)
-    target_link_libraries(kiso-window PRIVATE comdlg32 ole32)
+    target_link_libraries(kiso-window-ffi PRIVATE comdlg32 ole32)
 endif()
 
-target_include_directories(kiso-window PRIVATE
+target_include_directories(kiso-window-ffi PRIVATE
         _deps
 )
 
 if(INSTALL)
-    install(TARGETS kiso-window
+    install(TARGETS kiso-window-ffi
             LIBRARY DESTINATION ${INST_LIBDIR}
             RUNTIME DESTINATION ${INST_LIBDIR}
     )
