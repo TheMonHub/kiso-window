@@ -3,6 +3,22 @@
 
 #undef GLFW_DLL
 #include <glfw3.h>
+#include <stdbool.h>
+#include <stdio.h>
+
+#ifndef KISO_GLFW_DEBUG
+    #define KISO_GLFW_DEBUG 1
+#endif
+
+#if KISO_GLFW_DEBUG
+    #define KISO_GLFW_LOG(fmt, ...) \
+        do { \
+            fprintf(stderr, "[glfw_loader] " fmt "\n", ##__VA_ARGS__); \
+            fflush(stderr); \
+        } while (0)
+#else
+    #define KISO_GLFW_LOG(fmt, ...) ((void)0)
+#endif
 
 #define KISO_GLFW_FUNCTIONS(X) \
     X(glfwInitHint) \
@@ -60,6 +76,12 @@
 KISO_GLFW_FUNCTIONS(DECLARE_GLFW_PFN)
 #undef DECLARE_GLFW_PFN
 
+static void kiso_clear_glfw_pfns(void) {
+#define CLEAR_GLFW_PFN(fn) pfn_##fn = nullptr;
+    KISO_GLFW_FUNCTIONS(CLEAR_GLFW_PFN)
+#undef CLEAR_GLFW_PFN
+}
+
 #ifdef _WIN32
     #ifndef WIN32_LEAN_AND_MEAN
         #define WIN32_LEAN_AND_MEAN
@@ -69,28 +91,53 @@ KISO_GLFW_FUNCTIONS(DECLARE_GLFW_PFN)
     static HMODULE kiso_glfw_handle = nullptr;
 
     static bool kiso_load_glfw_symbols(const char *lib_path) {
-        if (kiso_glfw_handle) return true;
-        if (!lib_path) return false;
+        if (kiso_glfw_handle) {
+            KISO_GLFW_LOG("already loaded handle=%p", (void *)kiso_glfw_handle);
+            return true;
+        }
+        if (!lib_path) {
+            KISO_GLFW_LOG("lib_path is null");
+            return false;
+        }
 
         int wlen = MultiByteToWideChar(CP_UTF8, 0, lib_path, -1, nullptr, 0);
-        if (wlen <= 0) return false;
+        if (wlen <= 0) {
+            KISO_GLFW_LOG("MultiByteToWideChar failed err=%lu path=%s", GetLastError(), lib_path);
+            return false;
+        }
 
         wchar_t wpath[wlen];
         MultiByteToWideChar(CP_UTF8, 0, lib_path, -1, wpath, wlen);
 
+        KISO_GLFW_LOG("LoadLibraryW path=%s", lib_path);
         kiso_glfw_handle = LoadLibraryW(wpath);
-        if (!kiso_glfw_handle) return false;
+        if (!kiso_glfw_handle) {
+            KISO_GLFW_LOG("LoadLibraryW failed err=%lu path=%s", GetLastError(), lib_path);
+            return false;
+        }
 
+        int loaded = 0;
         #define LOAD_GLFW_SYM(fn) \
+            SetLastError(0); \
             pfn_##fn = (typeof(fn)*)(void*)GetProcAddress(kiso_glfw_handle, #fn); \
-            if (!pfn_##fn) { FreeLibrary(kiso_glfw_handle); kiso_glfw_handle = nullptr; return false; }
+            if (!pfn_##fn) { \
+                KISO_GLFW_LOG("GetProcAddress failed sym=%s err=%lu after %d syms", #fn, GetLastError(), loaded); \
+                kiso_clear_glfw_pfns(); \
+                FreeLibrary(kiso_glfw_handle); \
+                kiso_glfw_handle = nullptr; \
+                return false; \
+            } \
+            loaded++;
         KISO_GLFW_FUNCTIONS(LOAD_GLFW_SYM)
         #undef LOAD_GLFW_SYM
 
+        KISO_GLFW_LOG("loaded %d GLFW symbols from %s", loaded, lib_path);
         return true;
     }
 
-    static void kiso_unload_glfw_symbols() {
+    static void kiso_unload_glfw_symbols(void) {
+        KISO_GLFW_LOG("unload handle=%p", (void *)kiso_glfw_handle);
+        kiso_clear_glfw_pfns();
         if (kiso_glfw_handle) {
             FreeLibrary(kiso_glfw_handle);
             kiso_glfw_handle = nullptr;
@@ -102,24 +149,53 @@ KISO_GLFW_FUNCTIONS(DECLARE_GLFW_PFN)
     static void *kiso_glfw_handle = nullptr;
 
     static bool kiso_load_glfw_symbols(const char *lib_path) {
-        if (kiso_glfw_handle) return true;
-        if (!lib_path) return false;
+        if (kiso_glfw_handle) {
+            KISO_GLFW_LOG("already loaded handle=%p", kiso_glfw_handle);
+            return true;
+        }
+        if (!lib_path) {
+            KISO_GLFW_LOG("lib_path is null");
+            return false;
+        }
 
+        (void)dlerror();
+        KISO_GLFW_LOG("dlopen path=%s", lib_path);
         kiso_glfw_handle = dlopen(lib_path, RTLD_NOW | RTLD_LOCAL);
-        if (!kiso_glfw_handle) return false;
+        if (!kiso_glfw_handle) {
+            const char *err = dlerror();
+            KISO_GLFW_LOG("dlopen failed path=%s err=%s", lib_path, err ? err : "(null)");
+            return false;
+        }
 
+        int loaded = 0;
         #define LOAD_GLFW_SYM(fn) \
+            (void)dlerror(); \
             pfn_##fn = (typeof(fn)*)dlsym(kiso_glfw_handle, #fn); \
-            if (!pfn_##fn) { dlclose(kiso_glfw_handle); kiso_glfw_handle = nullptr; return false; }
+            if (!pfn_##fn) { \
+                const char *err = dlerror(); \
+                KISO_GLFW_LOG("dlsym failed sym=%s err=%s after %d syms", #fn, err ? err : "(null)", loaded); \
+                kiso_clear_glfw_pfns(); \
+                dlclose(kiso_glfw_handle); \
+                kiso_glfw_handle = nullptr; \
+                return false; \
+            } \
+            loaded++;
         KISO_GLFW_FUNCTIONS(LOAD_GLFW_SYM)
         #undef LOAD_GLFW_SYM
 
+        KISO_GLFW_LOG("loaded %d GLFW symbols from %s", loaded, lib_path);
         return true;
     }
 
-    static void kiso_unload_glfw_symbols() {
+    static void kiso_unload_glfw_symbols(void) {
+        KISO_GLFW_LOG("unload handle=%p", kiso_glfw_handle);
+        kiso_clear_glfw_pfns();
         if (kiso_glfw_handle) {
-            dlclose(kiso_glfw_handle);
+            (void)dlerror();
+            if (dlclose(kiso_glfw_handle) != 0) {
+                const char *err = dlerror();
+                KISO_GLFW_LOG("dlclose failed err=%s", err ? err : "(null)");
+            }
             kiso_glfw_handle = nullptr;
         }
     }
