@@ -76,7 +76,7 @@
 KISO_GLFW_FUNCTIONS(DECLARE_GLFW_PFN)
 #undef DECLARE_GLFW_PFN
 
-static void kiso_clear_glfw_pfns(void) {
+static void kiso_clear_glfw_pfns() {
 #define CLEAR_GLFW_PFN(fn) pfn_##fn = nullptr;
     KISO_GLFW_FUNCTIONS(CLEAR_GLFW_PFN)
 #undef CLEAR_GLFW_PFN
@@ -187,7 +187,7 @@ static void kiso_clear_glfw_pfns(void) {
         return true;
     }
 
-    static void kiso_unload_glfw_symbols(void) {
+    static void kiso_unload_glfw_symbols() {
         KISO_GLFW_LOG("unload handle=%p", kiso_glfw_handle);
         kiso_clear_glfw_pfns();
         if (kiso_glfw_handle) {
