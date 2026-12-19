@@ -1,7 +1,7 @@
 #ifndef KISO_WINDOW_H
 #define KISO_WINDOW_H
 
-#include <GLFW/glfw3.h>
+#include "glfw_loader.h"
 
 typedef enum {
     kWayland = 0,
