@@ -171,8 +171,7 @@ void SetResizeCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, i
 void SetResizeLimits(GLFWwindow *window, const Vector2 *min, const Vector2 *max);
 void SetResizeAspectRatio(GLFWwindow *window, const Vector2 *ratio);
 
-void SetRawInputCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, int key, int scancode, int action, int mods));
-void SetInputCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, unsigned int codepoint));
+void SetCharCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, unsigned int codepoint));
 int GetKeyPressed(GLFWwindow *window, int key);
 void SetKeyCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, int key, int scancode, int action, int mods));
 
@@ -1111,28 +1110,15 @@ function M.setResizeCallback(handle, callback)
     )
 end
 
---- Set the raw keyboard input callback.
---- @param handle WindowHandle
---- @param callback fun(key: integer, scancode: integer, action: integer, mods: integer)?
-function M.setRawInputCallback(handle, callback)
-    setCallback(
-        handle,
-        "rawInput",
-        "void(*)(GLFWwindow *, int, int, int, int)",
-        lib.SetRawInputCallback,
-        callback
-    )
-end
-
 --- Set the Unicode character input callback.
 --- @param handle WindowHandle
 --- @param callback fun(codepoint: integer)?
-function M.setInputCallback(handle, callback)
+function M.setCharCallback(handle, callback)
     setCallback(
         handle,
-        "input",
+        "char",
         "void(*)(GLFWwindow *, unsigned int)",
-        lib.SetInputCallback,
+        lib.SetCharCallback,
         callback
     )
 end

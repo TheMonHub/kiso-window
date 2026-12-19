@@ -530,11 +530,7 @@ void SetResizeAspectRatio(GLFWwindow *window, const Vector2 *ratio) {
     glfwSetWindowAspectRatio(window, ratio->x, ratio->y);
 }
 
-void SetRawInputCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, int key, int scancode, int action, int mods)) {
-    glfwSetKeyCallback(window, callback);
-}
-
-void SetInputCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, unsigned int codepoint)) {
+void SetCharCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, unsigned int codepoint)) {
     glfwSetCharCallback(window, callback);
 }
 

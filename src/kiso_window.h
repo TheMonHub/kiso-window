@@ -168,8 +168,7 @@ void SetResizeCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, i
 void SetResizeLimits(GLFWwindow *window, const Vector2 *min, const Vector2 *max);
 void SetResizeAspectRatio(GLFWwindow *window, const Vector2 *ratio);
 
-void SetRawInputCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, int key, int scancode, int action, int mods));
-void SetInputCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, unsigned int codepoint));
+void SetCharCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, unsigned int codepoint));
 int GetKeyPressed(GLFWwindow *window, int key);
 void SetKeyCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, int key, int scancode, int action, int mods));
 
