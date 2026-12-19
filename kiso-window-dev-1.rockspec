@@ -11,7 +11,8 @@ description = {
 }
 
 dependencies = {
-    "lua == 5.1"
+    "lua == 5.1",
+    "glfw-native == 3.4"
 }
 
 build = {

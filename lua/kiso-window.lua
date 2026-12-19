@@ -174,6 +174,18 @@ void SetKeyCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, int 
 void PollEvents();
 ]]
 
+local glfwPath, glfwErr = kiso.searchKaf("glfw3", kiso.cpath)
+if not glfwPath then
+    error(glfwErr)
+end
+
+local glfwLibPath = kiso.getLibRealPath(glfwPath)
+if not glfwLibPath then
+    error("Unable to extract GLFW native library '" .. glfwPath .. "'")
+end
+
+local _ = ffi.load(glfwLibPath, true)
+
 local path, err = kiso.searchKaf("kiso-window-ffi", kiso.cpath)
 if not path then
     error(err)
@@ -181,10 +193,13 @@ end
 
 local libPath = kiso.getLibRealPath(path)
 if not libPath then
-    error("Unable to extract native library '" .. err .. "'")
+    error("Unable to extract native library '" .. path .. "'")
 end
 
 local lib = ffi.load(libPath)
+if not lib.LoadGlfw(glfwLibPath) then
+    error("Unable to load GLFW symbols from '" .. glfwLibPath .. "'")
+end
 
 --- Kiso window enumerators.
 --- @class kisoWindowEnum

@@ -1,9 +1,10 @@
 #include "kiso_window.h"
 
+#include "glfw_loader.h"
+
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
 #include <tinyfiledialogs.h>
-#include <GLFW/glfw3.h>
 
 typedef struct {
     WindowMode current_mode;
@@ -62,9 +63,13 @@ static GLFWmonitor *ResolveMonitor(GLFWwindow *window, const int monitor_index) 
     return window ? GetCurrentMonitor(window) : glfwGetPrimaryMonitor();
 }
 
+bool LoadGlfw(const char *glfw_lib_path) {
+    return kiso_load_glfw_symbols(glfw_lib_path);
+}
+
 int Initialize(const LinuxPlatform linux_platform) {
 #ifdef __linux__
-    if (linux_platform != kAnyPlatform) {
+    if (linux_platform == kAnyPlatform) {
         glfwInitHint(GLFW_PLATFORM, GLFW_ANY_PLATFORM);
     } else {
         glfwInitHint(GLFW_PLATFORM, linux_platform ? GLFW_PLATFORM_X11 : GLFW_PLATFORM_WAYLAND);

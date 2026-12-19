@@ -12,43 +12,14 @@ set(CMAKE_C_STANDARD 23)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS ON)
 
-include(FetchContent)
-
-set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
-set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
-if(DEFINED ENV{TERMUX_VERSION})
-    set(HAVE_MEMFD_CREATE OFF CACHE BOOL "" FORCE)
-    set(CMAKE_SYSTEM_NAME "Linux")
-endif()
-
-FetchContent_Declare(
-        glfw
-        GIT_REPOSITORY https://github.com/glfw/glfw.git
-        GIT_TAG        3.4
-)
-FetchContent_MakeAvailable(glfw)
-
 add_library(kiso-window-ffi MODULE
         src/kiso_window.c
         src/kiso_window.h
         _deps/stb_image.h
         _deps/tinyfiledialogs.c
         _deps/tinyfiledialogs.h
-)
-
-if(DEFINED ENV{TERMUX_VERSION})
-    find_library(AndroidLibM
-            NAMES m
-            PATHS /system/lib
-            REQUIRED
-    )
-    target_link_libraries(kiso-window-ffi PRIVATE "${AndroidLibM}")
-endif()
-
-target_link_libraries(kiso-window-ffi PRIVATE
-        glfw
+        _deps/glfw3.h
+        src/glfw_loader.h
 )
 
 set_target_properties(kiso-window-ffi PROPERTIES
@@ -57,6 +28,12 @@ set_target_properties(kiso-window-ffi PROPERTIES
 
 if(WIN32)
     target_link_libraries(kiso-window-ffi PRIVATE comdlg32 ole32)
+endif()
+
+if(APPLE)
+    target_link_options(kiso-window-ffi PRIVATE "-undefined" "dynamic_lookup")
+elseif(UNIX)
+    target_link_options(kiso-window-ffi PRIVATE "-Wl,--allow-shlib-undefined")
 endif()
 
 target_include_directories(kiso-window-ffi PRIVATE
