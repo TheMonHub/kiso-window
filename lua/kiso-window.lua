@@ -104,6 +104,8 @@ typedef struct {
     bool is_primary;
 } MonitorInfo;
 
+bool LoadGlfw(const char *glfw_lib_path);
+
 int Initialize(LinuxPlatform linux_platform);
 void Finalize();
 void GetGlfwError(const char **error);
