@@ -1,0 +1,1042 @@
+---@class kisoWindow
+local M = {}
+
+local ffi = require("ffi")
+
+ffi.cdef[[
+typedef struct GLFWwindow GLFWwindow;
+
+typedef enum {
+    kWayland = 0,
+    kX11 = 1,
+    kAnyPlatform = 2
+} LinuxPlatform;
+
+typedef enum {
+    kNoOpenGl = 0,
+    kOpenGl = 1,
+    kOpenGlEs = 2,
+} OpenGlApi;
+
+typedef enum {
+    kWindowed,
+    kBorderlessFullscreen,
+    kExclusiveFullscreen
+} WindowMode;
+
+typedef struct {
+    int width;
+    int height;
+    const char *title;
+    int resizable;
+    int visible;
+    int decorated;
+    int focused;
+    int floating;
+    int maximized;
+    int transparent;
+    int auto_minimize;
+    int mouse_passthrough;
+    int focus_on_show;
+
+    int opengl_api;
+    int opengl_major;
+    int opengl_minor;
+
+    int monitor_index;
+    WindowMode mode;
+    int refresh_rate;
+} WindowCreateOption;
+
+typedef struct {
+    int x;
+    int y;
+} Vector2;
+
+typedef struct {
+    double x;
+    double y;
+} Vector2Double;
+
+typedef enum {
+    kOk,
+    kOkCancel,
+    kYesNo,
+    kYesNoCancel
+} MessageBoxOptionType;
+
+typedef enum {
+    kCancel = 0,
+    kYes = 1,
+    kNo = 2,
+} MessageBoxOption;
+
+typedef enum {
+    kInfo,
+    kWarning,
+    kError,
+    kQuestion
+} MessageBoxIcon;
+
+typedef enum {
+    kNormal = 0x00034001,
+    kHidden = 0x00034002,
+    kLocked = 0x00034003
+} MouseMode;
+
+typedef struct {
+    int width;
+    int height;
+    int refresh_rate;
+    int red_bits;
+    int green_bits;
+    int blue_bits;
+} VideoMode;
+
+typedef struct {
+    int index;
+    const char *name;
+    int x;
+    int y;
+    int width;
+    int height;
+    int refresh_rate;
+    bool is_primary;
+} MonitorInfo;
+
+bool LoadGlfw(const char *glfw_lib_path);
+
+int Initialize(LinuxPlatform linux_platform);
+void Finalize();
+void GetGlfwError(const char **error);
+
+GLFWwindow *CreateWindow(const WindowCreateOption *option);
+
+MonitorInfo *GetMonitors(int *count);
+
+void SetWindowMode(GLFWwindow *window, WindowMode mode, int monitor_index, int width, int height, int refresh_rate);
+WindowMode GetWindowMode(GLFWwindow *window);
+
+VideoMode *GetAvailableVideoModes(int monitor_index, int *count);
+VideoMode GetCurrentVideoMode(int monitor_index);
+
+void FreeMonitors(MonitorInfo *monitors);
+void FreeVideoModes(VideoMode *modes);
+
+int GetWindowMonitorIndex(GLFWwindow *window);
+
+int ShouldWindowClose(GLFWwindow *window);
+void SetWindowShouldClose(GLFWwindow *window, int shouldClose);
+void SetWindowCloseCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window));
+
+void DestroyWindow(GLFWwindow *window);
+
+Vector2 GetWindowPos(GLFWwindow *window);
+void SetWindowPos(GLFWwindow *window, const Vector2 *position);
+
+Vector2 GetWindowSize(GLFWwindow *window);
+void SetWindowSize(GLFWwindow *window, const Vector2 *size);
+
+Vector2Double GetCursorPos(GLFWwindow *window);
+void SetCursorPos(GLFWwindow *window, const Vector2Double *size);
+
+void Maximize(GLFWwindow *window);
+void Minimize(GLFWwindow *window);
+void Restore(GLFWwindow *window);
+
+void Show(GLFWwindow *window);
+void Hide(GLFWwindow *window);
+
+const char *SetIcon(GLFWwindow *window, const unsigned char* image_buffer, int byte_length);
+void SetTitle(GLFWwindow *window, const char* title);
+const char *GetTitle(GLFWwindow *window);
+
+int ShowMessageBox(const char *title, const char *description, MessageBoxOptionType options, MessageBoxIcon type, MessageBoxOption default_option);
+const char *ShowFileDialog(const char *title, const char *default_path, const char **filters, int filter_size, const char *filter_desc, int multiple_select);
+const char *ShowSaveFileDialog(const char *title, const char *default_path, const char **filters, int filter_size, const char *filter_desc);
+const char *ShowSelectFolderDialog(const char *title, const char *default_path);
+const char *ShowInputBox(const char *title, const char *message, const char *default_input);
+
+void SetMouseScrollCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, double xoffset, double yoffset));
+void SetMouseButtonCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, int button, int action, int mods));
+void SetMouseMode(GLFWwindow *window, MouseMode mode);
+
+void SetWindowFocusCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, int focused));
+void SetMouseFocusCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, int entered));
+
+void SetMaximizeCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, int maximized));
+void SetMinimizeCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, int iconified));
+
+void SetResizeCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, int width, int height));
+void SetResizeLimits(GLFWwindow *window, const Vector2 *min, const Vector2 *max);
+void SetResizeAspectRatio(GLFWwindow *window, const Vector2 *ratio);
+
+void SetRawInputCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, int key, int scancode, int action, int mods));
+void SetInputCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, unsigned int codepoint));
+int GetKeyPressed(GLFWwindow *window, int key);
+void SetKeyCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, int key, int scancode, int action, int mods));
+
+void PollEvents();
+
+bool IsWindowFocused(GLFWwindow *window);
+bool IsWindowVisible(GLFWwindow *window);
+bool IsWindowMaximized(GLFWwindow *window);
+bool IsWindowIconified(GLFWwindow *window);
+
+bool IsMouseButtonDown(GLFWwindow *window, int button);
+]]
+
+local glfwPath, glfwErr = kiso.searchKaf("glfw", kiso.cpath)
+if not glfwPath then
+    error(glfwErr)
+end
+
+local glfwLibPath = kiso.getLibRealPath(glfwPath)
+if not glfwLibPath then
+    error("Unable to extract GLFW native library '" .. glfwPath .. "'")
+end
+
+local path, pathErr = kiso.searchKaf("kiso-window-ffi", kiso.cpath)
+if not path then
+    error(pathErr)
+end
+
+local libPath = kiso.getLibRealPath(path)
+if not libPath then
+    error("Unable to extract native library '" .. path .. "'")
+end
+
+local lib = ffi.load(libPath)
+if not lib.LoadGlfw(glfwLibPath) then
+    error("Unable to load GLFW symbols from '" .. glfwLibPath .. "'")
+end
+
+--- Kiso window enumerators.
+--- @class kisoWindowEnum
+M.enum = {}
+
+--- Linux-only option on what display server to use.
+--- @enum PlatformPreference
+M.enum.platformPreference = {
+    --- Prefer X11
+    X11 = ffi.C.kX11,
+    --- Prefer Wayland
+    Wayland = ffi.C.kWayland,
+    --- Any platform
+    Any = ffi.C.kAnyPlatform
+}
+
+--- OpenGL rendering API.
+--- @enum OpenGlApi
+M.enum.openGlApi = {
+    --- No OpenGL
+    NoOpenGl = ffi.C.kNoOpenGl,
+    --- OpenGL
+    OpenGl = ffi.C.kOpenGl,
+    --- OpenGL ES
+    OpenGlEs = ffi.C.kOpenGlEs
+}
+
+--- Window display mode.
+--- @enum WindowMode
+M.enum.mode = {
+    --- Windowed mode
+    Windowed = ffi.C.kWindowed,
+    --- Borderless fullscreen
+    BorderlessFullscreen = ffi.C.kBorderlessFullscreen,
+    --- Exclusive fullscreen
+    ExclusiveFullscreen = ffi.C.kExclusiveFullscreen
+}
+
+--- @enum MouseMode
+M.enum.mouseMode = {
+    Normal = ffi.C.kNormal,
+    Hidden = ffi.C.kHidden,
+    Locked = ffi.C.kLocked
+}
+
+--- @enum KeyMap
+M.enum.keyMap = require("kiso-window.key-map")
+
+--- @enum KeyPressState
+M.enum.keyPressState = {
+    Release = 0,
+    Press = 1,
+    Repeat = 2
+}
+
+--- @enum MessageBoxOptionType
+M.enum.messageBoxOptionType = {
+    Ok = ffi.C.kOk,
+    OkCancel = ffi.C.kOkCancel,
+    YesNo = ffi.C.kYesNo,
+    YesNoCancel = ffi.C.kYesNoCancel
+}
+
+--- @enum MessageBoxOption
+M.enum.messageBoxOption = {
+    Cancel = ffi.C.kCancel,
+    Yes = ffi.C.kYes,
+    No = ffi.C.kNo
+}
+
+--- @enum MessageBoxIcon
+M.enum.messageBoxIcon = {
+    Info = ffi.C.kInfo,
+    Warning = ffi.C.kWarning,
+    Error = ffi.C.kError,
+    Question = ffi.C.kQuestion
+}
+
+--- @enum MessageBoxResult
+M.enum.messageBoxResult = {
+    Cancel = 0,
+    Yes = 1,
+    No = 2
+}
+
+--- @class WindowCreateOption
+--- Initial width of the window in screen coordinates. Overridden by the target monitor's desktop width in borderless fullscreen. Defaults to `800`.
+--- @field width integer?
+--- Initial height of the window in screen coordinates. Overridden by the target monitor's desktop height in borderless fullscreen. Defaults to `600`.
+--- @field height integer?
+--- UTF-8 encoded window title displayed in the title bar. Defaults to `"Window"`.
+--- @field title string?
+--- Whether the windowed-mode window can be resized by the user. Defaults to `true`.
+--- @field resizable boolean?
+--- Whether the window is initially visible upon creation. Defaults to `true`.
+--- @field visible boolean?
+--- Whether the window has standard OS decorations (border, title bar, close widget). Defaults to `true`.
+--- @field decorated boolean?
+--- Whether the window is given input focus when created. Defaults to `true`.
+--- @field focused boolean?
+--- Whether the windowed-mode window stays above other regular windows (always-on-top). Defaults to `false`.
+--- @field floating boolean?
+--- Whether the windowed-mode window is maximized upon creation. Defaults to `false`.
+--- @field maximized boolean?
+--- Whether the window framebuffer supports per-pixel alpha transparency. Defaults to `false`.
+--- @field transparent boolean?
+--- Whether a fullscreen window automatically minimizes on focus loss. Defaults to `true`.
+--- @field auto_minimize boolean?
+--- Whether mouse input passes through the window to windows behind it. Defaults to `false`.
+--- @field mouse_passthrough boolean?
+--- Whether the window takes input focus when shown. Defaults to `true`.
+--- @field focus_on_show boolean?
+--- Graphics client API to initialize. Defaults to `enum.openGlApi.OpenGl`.
+--- @field opengl_api OpenGlApi?
+--- Client API major version number to request (ignored when `opengl_api` is `NoOpenGl`). Defaults to `3`.
+--- @field opengl_major integer?
+--- Client API minor version number to request (ignored when `opengl_api` is `NoOpenGl`). Defaults to `3`.
+--- @field opengl_minor integer?
+--- Zero-based index of the target monitor for fullscreen modes (`0` is the primary monitor). Defaults to `0`.
+--- @field monitor_index integer?
+--- Display mode of the window. Defaults to `enum.mode.Windowed`.
+--- @field mode WindowMode?
+--- Desired refresh rate in Hz for exclusive fullscreen mode (`0` or negative lets the system pick the best match). Ignored in windowed and borderless fullscreen modes. Defaults to `0`.
+--- @field refresh_rate integer?
+
+--- Window handle.
+--- Internally a pointer to GLFWwindow.
+--- @class WindowHandle: ffi.cdata*
+
+--- Initialize the module.
+--- @param platform PlatformPreference? Prefer which display server if on Linux. Default to Any.
+function M.init(platform)
+    if platform == nil then
+        platform = M.enum.platformPreference.Any
+    end
+    local isEnum = false
+    for _, v in pairs(M.enum.platformPreference) do
+        if v == platform then
+            isEnum = true
+            break
+        end
+    end
+    if not isEnum then
+        error("Invalid parameter passed to KisoWindow")
+    end
+    if lib.Initialize(platform) ~= 1 then
+        error(M.getGlfwError())
+    end
+    table.insert(kiso.callbacks.onExit, M.fini)
+    table.insert(kiso.callbacks.preUpdate, M.pollEvents)
+end
+
+--- Finalize the module.
+--- This function is automatically appended to kiso.callbacks.onExit when initializing.
+function M.fini()
+    lib.Finalize()
+end
+
+function M.pollEvents()
+    lib.PollEvents()
+end
+
+--- Get error related to the module GLFW internals.
+--- @return string ErrorMessage The error message
+function M.getGlfwError()
+    local error = ffi.new("const char *[1]")
+    lib.GetGlfwError(error)
+    return ffi.string(error[0])
+end
+
+local callbackRegistry = {}
+
+local function getWindowKey(handle)
+    return tostring(ffi.cast("void *", handle))
+end
+
+local function setCallback(handle, name, callbackType, setter, callback)
+    local key = getWindowKey(handle)
+    local callbacks = callbackRegistry[key]
+
+    if callback == nil then
+        setter(handle, nil)
+        if callbacks then
+            callbacks[name] = nil
+            if next(callbacks) == nil then
+                callbackRegistry[key] = nil
+            end
+        end
+        return
+    end
+
+    assert(type(callback) == "function", "Callback must be a function or nil")
+
+    local nativeCallback = ffi.cast(callbackType, function(_, ...)
+        local success, err = pcall(callback, ...)
+        if not success then
+            print("[KisoWindow] Callback error (" .. name .. "): " .. tostring(err))
+        end
+    end)
+
+    setter(handle, nativeCallback)
+
+    if not callbacks then
+        callbacks = {}
+        callbackRegistry[key] = callbacks
+    end
+
+    callbacks[name] = nativeCallback
+end
+
+local function clearCallbacks(handle)
+    callbackRegistry[getWindowKey(handle)] = nil
+end
+
+local function parseCreateOption(options)
+    options = options or {}
+    return {
+        width = options.width or 800,
+        height = options.height or 600,
+        title = options.title or "Window",
+
+        resizable = options.resizable ~= false,
+        visible = options.visible ~= false,
+        decorated = options.decorated ~= false,
+        focused = options.focused ~= false,
+        floating = options.floating or false,
+        maximized = options.maximized or false,
+        transparent = options.transparent or false,
+        auto_minimize = options.auto_minimize ~= false,
+        mouse_passthrough = options.mouse_passthrough or false,
+        focus_on_show = options.focus_on_show ~= false,
+
+        opengl_api = options.opengl_api or M.enum.openGlApi.OpenGl,
+        opengl_major = options.opengl_major or 3,
+        opengl_minor = options.opengl_minor or 3,
+
+        monitor_index = options.monitor_index or 0,
+        mode = options.mode or M.enum.mode.Windowed,
+        refresh_rate = options.refresh_rate or 0
+    }
+end
+
+--- Create a new window.
+--- @param option WindowCreateOption? Option for creating the window.
+--- @return WindowHandle? Handle Created window handled. Returns nil if failed.
+function M.new(option)
+    option = parseCreateOption(option)
+    local ffiOption = ffi.new("WindowCreateOption", option)
+    local window = lib.CreateWindow(ffiOption)
+
+    if window == nil then
+        return nil
+    end
+
+    local callback
+    callback = function()
+        if lib.ShouldWindowClose(window) == 1 then
+            lib.DestroyWindow(window)
+            clearCallbacks(window)
+            for i, v in ipairs(kiso.callbacks.postUpdate) do
+                if v == callback then
+                    table.remove(kiso.callbacks.postUpdate, i)
+                    break
+                end
+            end
+        end
+    end
+    table.insert(kiso.callbacks.postUpdate, callback)
+
+    return window
+end
+
+function M.destroy(handle)
+    lib.SetWindowShouldClose(handle, 1)
+end
+
+function M.keepAlive(handle)
+    lib.SetWindowShouldClose(handle, 0)
+end
+
+local function monitorToTable(monitor)
+    return {
+        index = monitor.index,
+        name = monitor.name ~= nil and ffi.string(monitor.name) or "",
+        x = monitor.x,
+        y = monitor.y,
+        width = monitor.width,
+        height = monitor.height,
+        refreshRate = monitor.refresh_rate,
+        isPrimary = monitor.is_primary,
+    }
+end
+
+function M.getMonitors()
+    local count = ffi.new("int[1]", 0)
+    local monitors = lib.GetMonitors(count)
+
+    local result = {}
+
+    if monitors == nil then
+        return result
+    end
+
+    for i = 0, count[0] - 1 do
+        result[#result + 1] = monitorToTable(monitors[i])
+    end
+
+    lib.FreeMonitors(monitors)
+
+    return result
+end
+
+local function videoModeToTable(mode)
+    return {
+        width = mode.width,
+        height = mode.height,
+        refreshRate = mode.refresh_rate,
+        redBits = mode.red_bits,
+        greenBits = mode.green_bits,
+        blueBits = mode.blue_bits,
+    }
+end
+
+function M.getAvailableVideoModes(monitorIndex)
+    monitorIndex = monitorIndex or 0
+    local count = ffi.new("int[1]", 0)
+    local modes = lib.GetAvailableVideoModes(monitorIndex, count)
+    local result = {}
+    if modes == nil then
+        return result
+    end
+    for i = 0, count[0] - 1 do
+        result[#result + 1] = videoModeToTable(modes[i])
+    end
+    lib.FreeVideoModes(modes)
+    return result
+end
+
+function M.getCurrentVideoMode(monitorIndex)
+    monitorIndex = monitorIndex or 0
+    local mode = lib.GetCurrentVideoMode(monitorIndex)
+    if mode.width == 0 or mode.height == 0 then
+        return nil
+    end
+    return videoModeToTable(mode)
+end
+
+function M.getMonitor(handle)
+    return tonumber(lib.GetWindowMonitorIndex(handle))
+end
+
+function M.getPosition(handle)
+    local pos = lib.GetWindowPos(handle)
+    return {
+        x = pos.x,
+        y = pos.y
+    }
+end
+
+function M.setPosition(handle, x, y)
+    local pos = ffi.new("Vector2", {
+        x = x,
+        y = y
+    })
+    lib.SetWindowPos(handle, pos)
+end
+
+function M.getSize(handle)
+    local size = lib.GetWindowSize(handle)
+    return {
+        width = size.x,
+        height = size.y
+    }
+end
+
+function M.setSize(handle, width, height)
+    local size = ffi.new("Vector2", {
+        x = width,
+        y = height
+    })
+    lib.SetWindowSize(handle, size)
+end
+
+function M.getTitle(handle)
+    local title = lib.GetTitle(handle)
+    return title ~= nil and ffi.string(title) or nil
+end
+
+function M.setTitle(handle, title)
+    lib.SetTitle(handle, title)
+end
+
+function M.setIcon(handle, imageData)
+    local error = lib.SetIcon(
+        handle,
+        ffi.cast("const unsigned char *", imageData),
+        #imageData
+    )
+
+    return error ~= nil and ffi.string(error) or nil
+end
+
+function M.setMode(handle, mode, monitorIndex, width, height, refreshRate)
+    mode = mode or M.enum.mode.Windowed
+    monitorIndex = monitorIndex or 0
+    width = width or 1280
+    height = height or 720
+    refreshRate = refreshRate or 0
+
+    lib.SetWindowMode(
+        handle,
+        mode,
+        monitorIndex,
+        width,
+        height,
+        refreshRate
+    )
+end
+
+function M.getMode(handle)
+    return tonumber(lib.GetWindowMode(handle))
+end
+
+function M.maximize(handle)
+    lib.Maximize(handle)
+end
+
+function M.minimize(handle)
+    lib.Minimize(handle)
+end
+
+function M.restore(handle)
+    lib.Restore(handle)
+end
+
+function M.show(handle)
+    lib.Show(handle)
+end
+
+function M.hide(handle)
+    lib.Hide(handle)
+end
+
+function M.getCursorPosition(handle)
+    local pos = lib.GetCursorPos(handle)
+    return {
+        x = pos.x,
+        y = pos.y
+    }
+end
+
+function M.setCursorPosition(handle, x, y)
+    local pos = ffi.new("Vector2Double", {
+        x = x,
+        y = y
+    })
+    lib.SetCursorPos(handle, pos)
+end
+
+function M.setMouseMode(handle, mode)
+    mode = mode or M.enum.mouseMode.Normal
+    lib.SetMouseMode(handle, mode)
+end
+
+function M.isMouseButtonDown(handle, button)
+    return lib.IsMouseButtonDown(handle, button)
+end
+
+local function getKeyCode(key)
+    if type(key) == "number" then
+        return key
+    end
+
+    key = string.upper(key)
+
+    if #key == 1 and key:match("%a") then
+        return string.byte(key)
+    end
+
+    if #key == 1 and key:match("%d") then
+        return string.byte(key)
+    end
+
+    return M.enum.keyMap[key]
+end
+
+function M.getKeyPressed(handle, key)
+    local keyCode = getKeyCode(key)
+    assert(keyCode, "Unknown key: " .. tostring(key))
+    return tonumber(lib.GetKeyPressed(handle, keyCode))
+end
+
+function M.setResizeLimits(handle, minWidth, minHeight, maxWidth, maxHeight)
+    local min = ffi.new("Vector2", {
+        x = minWidth,
+        y = minHeight
+    })
+
+    local max = ffi.new("Vector2", {
+        x = maxWidth,
+        y = maxHeight
+    })
+    lib.SetResizeLimits(handle, min, max)
+end
+
+function M.setResizeAspectRatio(handle, numerator, denominator)
+    local ratio = ffi.new("Vector2", {
+        x = numerator,
+        y = denominator
+    })
+    lib.SetResizeAspectRatio(handle, ratio)
+end
+
+--- Show a message box.
+--- @param title string
+--- @param description string
+--- @param options MessageBoxOptionType?
+--- @param icon MessageBoxIcon?
+--- @param defaultOption MessageBoxOption?
+--- @return MessageBoxResult result
+function M.showMessageBox(title, description, options, icon, defaultOption)
+    title = title or "Message Box"
+    description = description or ""
+
+    options = options or M.enum.messageBoxOptionType.Ok
+    icon = icon or M.enum.messageBoxIcon.Info
+    defaultOption = defaultOption or M.enum.messageBoxOption.Cancel
+
+    local result = tonumber(lib.ShowMessageBox(
+        title,
+        description,
+        options,
+        icon,
+        defaultOption
+    ))
+    if result == M.enum.messageBoxResult.Yes then
+        return M.enum.messageBoxResult.Yes
+    elseif result == M.enum.messageBoxResult.No then
+        return M.enum.messageBoxResult.No
+    end
+    return M.enum.messageBoxResult.Cancel
+end
+
+local function parseFilePaths(result)
+    local paths = {}
+
+    for filePath in result:gmatch("[^|]+") do
+        paths[#paths + 1] = filePath
+    end
+
+    return paths
+end
+
+--- File dialog options.
+--- @class FileDialogOption
+--- @field title string?
+--- @field defaultPath string?
+--- @field filters string[]?
+--- @field filterDescription string?
+--- @field multipleSelect boolean?
+
+--- Show an open-file dialog.
+--- @param options FileDialogOption?
+--- @return string|string[]|nil result Selected path(s), or nil if cancelled.
+function M.showFileDialog(options)
+    options = options or {}
+
+    local filters = options.filters or {}
+    local filterArray = nil
+
+    if #filters > 0 then
+        filterArray = ffi.new("const char *[?]", #filters)
+
+        for i, filter in ipairs(filters) do
+            filterArray[i - 1] = filter
+        end
+    end
+
+    local result = lib.ShowFileDialog(
+        options.title or "Open File",
+        options.defaultPath or "",
+        filterArray,
+        #filters,
+        options.filterDescription or "",
+        options.multipleSelect and 1 or 0
+    )
+
+    if result == nil then
+        return nil
+    end
+
+    local selected = ffi.string(result)
+
+    if selected == "" then
+        return nil
+    end
+
+    if options.multipleSelect then
+        return parseFilePaths(selected)
+    end
+
+    return selected
+end
+
+--- Save-file dialog options.
+--- @class SaveFileDialogOption
+--- @field title string?
+--- @field defaultPath string?
+--- @field filters string[]?
+--- @field filterDescription string?
+
+--- Show a save-file dialog.
+--- @param options SaveFileDialogOption?
+--- @return string? path Selected save path, or nil if cancelled.
+function M.showSaveFileDialog(options)
+    options = options or {}
+
+    local filters = options.filters or {}
+    local filterArray = nil
+
+    if #filters > 0 then
+        filterArray = ffi.new("const char *[?]", #filters)
+
+        for i, filter in ipairs(filters) do
+            filterArray[i - 1] = filter
+        end
+    end
+
+    local result = lib.ShowSaveFileDialog(
+        options.title or "Save File",
+        options.defaultPath or "",
+        filterArray,
+        #filters,
+        options.filterDescription or ""
+    )
+    return result ~= nil and ffi.string(result) or nil
+end
+
+--- Show a folder-selection dialog.
+--- @param title string?
+--- @param defaultPath string?
+--- @return string? path Selected folder path, or nil if cancelled.
+function M.showSelectFolderDialog(title, defaultPath)
+    local result = lib.ShowSelectFolderDialog(
+        title or "Select Folder",
+        defaultPath or ""
+    )
+    return result ~= nil and ffi.string(result) or nil
+end
+
+--- Show a text-input dialog.
+--- @param title string?
+--- @param message string?
+--- @param defaultInput string?
+--- @return string? input Entered text, or nil if cancelled.
+function M.showInputBox(title, message, defaultInput)
+    local result = lib.ShowInputBox(
+        title or "Input Box",
+        message or "Enter a value:",
+        defaultInput or ""
+    )
+    return result ~= nil and ffi.string(result) or nil
+end
+
+--- Set the window close callback.
+--- Triggers when the user or the OS wants to close the window.
+--- @param handle WindowHandle
+--- @param callback fun()?
+function M.setCloseCallback(handle, callback)
+    setCallback(
+        handle,
+        "close",
+        "void(*)(GLFWwindow *)",
+        lib.SetWindowCloseCallback,
+        callback
+    )
+end
+
+--- Set the mouse scroll callback.
+--- @param handle WindowHandle
+--- @param callback fun(xOffset: number, yOffset: number)?
+function M.setMouseScrollCallback(handle, callback)
+    setCallback(
+        handle,
+        "mouseScroll",
+        "void(*)(GLFWwindow *, double, double)",
+        lib.SetMouseScrollCallback,
+        callback
+    )
+end
+
+--- Set the mouse button callback.
+--- @param handle WindowHandle
+--- @param callback fun(button: integer, action: integer, mods: integer)?
+function M.setMouseButtonCallback(handle, callback)
+    setCallback(
+        handle,
+        "mouseButton",
+        "void(*)(GLFWwindow *, int, int, int)",
+        lib.SetMouseButtonCallback,
+        callback
+    )
+end
+
+--- Set the window focus callback.
+--- @param handle WindowHandle
+--- @param callback fun(focused: boolean)?
+function M.setWindowFocusCallback(handle, callback)
+    setCallback(
+        handle,
+        "windowFocus",
+        "void(*)(GLFWwindow *, int)",
+        lib.SetWindowFocusCallback,
+        callback
+    )
+end
+
+--- Set the mouse focus callback.
+--- @param handle WindowHandle
+--- @param callback fun(entered: boolean)?
+function M.setMouseFocusCallback(handle, callback)
+    setCallback(
+        handle,
+        "mouseFocus",
+        "void(*)(GLFWwindow *, int)",
+        lib.SetMouseFocusCallback,
+        callback
+    )
+end
+
+--- Set the window maximize callback.
+--- @param handle WindowHandle
+--- @param callback fun(maximized: boolean)?
+function M.setMaximizeCallback(handle, callback)
+    setCallback(
+        handle,
+        "maximize",
+        "void(*)(GLFWwindow *, int)",
+        lib.SetMaximizeCallback,
+        callback
+    )
+end
+
+--- Set the window minimize callback.
+--- @param handle WindowHandle
+--- @param callback fun(iconified: boolean)?
+function M.setMinimizeCallback(handle, callback)
+    setCallback(
+        handle,
+        "minimize",
+        "void(*)(GLFWwindow *, int)",
+        lib.SetMinimizeCallback,
+        callback
+    )
+end
+
+--- Set the window resize callback.
+--- @param handle WindowHandle
+--- @param callback fun(width: integer, height: integer)?
+function M.setResizeCallback(handle, callback)
+    setCallback(
+        handle,
+        "resize",
+        "void(*)(GLFWwindow *, int, int)",
+        lib.SetResizeCallback,
+        callback
+    )
+end
+
+--- Set the raw keyboard input callback.
+--- @param handle WindowHandle
+--- @param callback fun(key: integer, scancode: integer, action: integer, mods: integer)?
+function M.setRawInputCallback(handle, callback)
+    setCallback(
+        handle,
+        "rawInput",
+        "void(*)(GLFWwindow *, int, int, int, int)",
+        lib.SetRawInputCallback,
+        callback
+    )
+end
+
+--- Set the Unicode character input callback.
+--- @param handle WindowHandle
+--- @param callback fun(codepoint: integer)?
+function M.setInputCallback(handle, callback)
+    setCallback(
+        handle,
+        "input",
+        "void(*)(GLFWwindow *, unsigned int)",
+        lib.SetInputCallback,
+        callback
+    )
+end
+
+--- Set the keyboard key callback.
+--- @param handle WindowHandle
+--- @param callback fun(key: integer, scancode: integer, action: integer, mods: integer)?
+function M.setKeyCallback(handle, callback)
+    setCallback(
+        handle,
+        "key",
+        "void(*)(GLFWwindow *, int, int, int, int)",
+        lib.SetKeyCallback,
+        callback
+    )
+end
+
+--- Checks whether the window is visible.
+---@param handle WindowHandle
+---@return boolean
+function M.isVisible(handle)
+    return lib.IsWindowVisible(handle)
+end
+
+--- Checks whether the window is maximized.
+---@param handle WindowHandle
+---@return boolean
+function M.isMaximized(handle)
+    return lib.IsWindowMaximized(handle)
+end
+
+--- Checks whether the window is minimized.
+---@param handle WindowHandle
+---@return boolean
+function M.isMinimized(handle)
+    return lib.IsWindowIconified(handle)
+end
+
+return M

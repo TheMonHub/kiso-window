@@ -79,7 +79,8 @@ int Initialize(const LinuxPlatform linux_platform) {
 }
 
 void Finalize() {
-    return glfwTerminate();
+    glfwTerminate();
+    kiso_unload_glfw_symbols();
 }
 
 void GetGlfwError(const char **error) {
@@ -227,7 +228,18 @@ void SetWindowMode(GLFWwindow *window, const WindowMode mode, const int monitor_
         case kBorderlessFullscreen:
         {
             if (vidmode) {
-                glfwSetWindowMonitor(window, monitor, 0, 0, vidmode->width, vidmode->height, vidmode->refreshRate);
+                int monitorX, monitorY;
+                glfwGetMonitorPos(monitor, &monitorX, &monitorY);
+
+                glfwSetWindowMonitor(
+                    window,
+                    nullptr,
+                    monitorX,
+                    monitorY,
+                    vidmode->width,
+                    vidmode->height,
+                    GLFW_DONT_CARE
+                );
             }
             break;
         }
@@ -302,6 +314,14 @@ VideoMode GetCurrentVideoMode(const int monitor_index) {
         .green_bits = mode->greenBits,
         .blue_bits = mode->blueBits
     };
+}
+
+void FreeMonitors(MonitorInfo *monitors) {
+    free(monitors);
+}
+
+void FreeVideoModes(VideoMode *modes) {
+    free(modes);
 }
 
 int GetWindowMonitorIndex(GLFWwindow *window) {
@@ -472,7 +492,7 @@ const char *ShowInputBox(const char *title, const char *message, const char *def
     );
 }
 
-void SetMouseScrollCallbaack(GLFWwindow *window, void(*callback)(GLFWwindow *window, double xoffset, double yoffset)) {
+void SetMouseScrollCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, double xoffset, double yoffset)) {
     glfwSetScrollCallback(window, callback);
 }
 
@@ -530,4 +550,24 @@ void SetKeyCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, int 
 
 void PollEvents() {
     glfwPollEvents();
+}
+
+bool IsWindowFocused(GLFWwindow *window) {
+    return glfwGetWindowAttrib(window, GLFW_FOCUSED) == GLFW_TRUE;
+}
+
+bool IsWindowVisible(GLFWwindow *window) {
+    return glfwGetWindowAttrib(window, GLFW_VISIBLE) == GLFW_TRUE;
+}
+
+bool IsWindowMaximized(GLFWwindow *window) {
+    return glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_TRUE;
+}
+
+bool IsWindowIconified(GLFWwindow *window) {
+    return glfwGetWindowAttrib(window, GLFW_ICONIFIED) == GLFW_TRUE;
+}
+
+bool IsMouseButtonDown(GLFWwindow *window, const int button) {
+    return glfwGetMouseButton(window, button) == GLFW_PRESS;
 }

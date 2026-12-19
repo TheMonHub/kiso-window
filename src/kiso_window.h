@@ -117,6 +117,9 @@ WindowMode GetWindowMode(GLFWwindow *window);
 VideoMode *GetAvailableVideoModes(int monitor_index, int *count);
 VideoMode GetCurrentVideoMode(int monitor_index);
 
+void FreeMonitors(MonitorInfo *monitors);
+void FreeVideoModes(VideoMode *modes);
+
 int GetWindowMonitorIndex(GLFWwindow *window);
 
 int ShouldWindowClose(GLFWwindow *window);
@@ -151,7 +154,7 @@ const char *ShowSaveFileDialog(const char *title, const char *default_path, cons
 const char *ShowSelectFolderDialog(const char *title, const char *default_path);
 const char *ShowInputBox(const char *title, const char *message, const char *default_input);
 
-void SetMouseScrollCallbaack(GLFWwindow *window, void(*callback)(GLFWwindow *window, double xoffset, double yoffset));
+void SetMouseScrollCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, double xoffset, double yoffset));
 void SetMouseButtonCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, int button, int action, int mods));
 void SetMouseMode(GLFWwindow *window, MouseMode mode);
 
@@ -171,5 +174,12 @@ int GetKeyPressed(GLFWwindow *window, int key);
 void SetKeyCallback(GLFWwindow *window, void(*callback)(GLFWwindow *window, int key, int scancode, int action, int mods));
 
 void PollEvents();
+
+bool IsWindowFocused(GLFWwindow *window);
+bool IsWindowVisible(GLFWwindow *window);
+bool IsWindowMaximized(GLFWwindow *window);
+bool IsWindowIconified(GLFWwindow *window);
+
+bool IsMouseButtonDown(GLFWwindow *window, int button);
 
 #endif // KISO_WINDOW_H
