@@ -284,24 +284,6 @@ kiso.enum.window.mode = {
 --- Internally a pointer to GLFWwindow.
 --- @class WindowHandle: ffi.cdata*
 
---- Get error related to the module GLFW internals.
---- @return string ErrorMessage The error message
-function M.getGlfwError()
-    local error = ffi.new("const char *[1]")
-    lib.GetGlfwError(error)
-    return ffi.string(error[0])
-end
-
---- Finalize the module.
---- This function is automatically appended to kiso.callbacks.onExit when initializing.
-function M.fini()
-    lib.Finalize()
-end
-
-function M.pollEvents()
-    lib.PollEvents()
-end
-
 --- Initialize the module.
 --- @param platform PlatformPreference? Prefer which display server if on Linux. Default to Any.
 function M.init(platform)
@@ -323,6 +305,24 @@ function M.init(platform)
     end
     table.insert(kiso.callbacks.onExit, M.fini)
     table.insert(kiso.callbacks.preUpdate, M.pollEvents)
+end
+
+--- Finalize the module.
+--- This function is automatically appended to kiso.callbacks.onExit when initializing.
+function M.fini()
+    lib.Finalize()
+end
+
+function M.pollEvents()
+    lib.PollEvents()
+end
+
+--- Get error related to the module GLFW internals.
+--- @return string ErrorMessage The error message
+function M.getGlfwError()
+    local error = ffi.new("const char *[1]")
+    lib.GetGlfwError(error)
+    return ffi.string(error[0])
 end
 
 local function parseCreateOption(options)
