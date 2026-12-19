@@ -38,6 +38,13 @@ add_library(kiso-window MODULE
         _deps/tinyfiledialogs.h
 )
 
+if(UNIX AND NOT APPLE)
+    find_library(MATH_LIBRARY m)
+    if(MATH_LIBRARY)
+        target_link_libraries(kiso-window PRIVATE "${MATH_LIBRARY}")
+    endif()
+endif()
+
 target_link_libraries(kiso-window PRIVATE
         glfw
 )
