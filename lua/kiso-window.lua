@@ -1,3 +1,7 @@
+--- It is recommended to do
+--- ```lua
+--- kiso.window = require("kiso-window")
+--- ```
 ---@class kisoWindow
 local M = {}
 
