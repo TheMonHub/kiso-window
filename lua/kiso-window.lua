@@ -383,6 +383,13 @@ M.enum.messageBoxResult = {
     No = 2
 }
 
+local function orDontCare(value)
+    if value == nil then
+        return -1
+    end
+    return value
+end
+
 --- @class WindowCreateOption
 --- Initial width of the window in screen coordinates. Overridden by the target monitor's desktop width in borderless fullscreen. Defaults to `800`.
 --- @field width integer?
@@ -570,7 +577,7 @@ local function parseCreateOption(options)
 
         monitor_index = options.monitor_index or 0,
         mode = options.mode or M.enum.mode.Windowed,
-        refresh_rate = options.refresh_rate or 0
+        refresh_rate = options.refresh_rate or -1,
     }
 end
 
@@ -737,7 +744,7 @@ function M.setMode(handle, mode, monitorIndex, width, height, refreshRate)
     monitorIndex = monitorIndex or 0
     width = width or 1280
     height = height or 720
-    refreshRate = refreshRate or 0
+    refreshRate = orDontCare(refreshRate)
 
     lib.SetWindowMode(
         handle,
@@ -828,18 +835,25 @@ end
 
 function M.setResizeLimits(handle, minWidth, minHeight, maxWidth, maxHeight)
     local min = ffi.new("Vector2", {
-        x = minWidth,
-        y = minHeight
+        x = orDontCare(minWidth),
+        y = orDontCare(minHeight),
     })
-
     local max = ffi.new("Vector2", {
-        x = maxWidth,
-        y = maxHeight
+        x = orDontCare(maxWidth),
+        y = orDontCare(maxHeight),
     })
     lib.SetResizeLimits(handle, min, max)
 end
 
 function M.setResizeAspectRatio(handle, numerator, denominator)
+    if numerator == nil and denominator == nil then
+        numerator = -1
+        denominator = -1
+    else
+        assert(type(numerator) == "number" and type(denominator) == "number",
+            "Aspect ratio requires either both numerator and denominator or both nil")
+    end
+
     local ratio = ffi.new("Vector2", {
         x = numerator,
         y = denominator
