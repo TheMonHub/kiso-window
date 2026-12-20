@@ -594,6 +594,7 @@ function M.new(option)
             kiso.callbacks.postUpdate[callbackKey] = nil
         end
     end
+    jit.off(kiso.callbacks.postUpdate[callbackKey])
 
     return window
 end
