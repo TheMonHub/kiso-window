@@ -78,8 +78,20 @@ typedef enum {
 typedef enum {
     kNormal = 0x00034001,
     kHidden = 0x00034002,
-    kLocked = 0x00034003
+    kLocked = 0x00034003,
+    kCaptured = 0x00034004
 } MouseMode;
+
+typedef enum {
+    kMouseButtonLeft = 0,
+    kMouseButtonRight = 1,
+    kMouseButtonMiddle = 2,
+    kMouseButton4 = 3,
+    kMouseButton5 = 4,
+    kMouseButton6 = 5,
+    kMouseButton7 = 6,
+    kMouseButton8 = 7
+} MouseButton;
 
 typedef struct {
     int width;

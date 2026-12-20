@@ -81,8 +81,20 @@ typedef enum {
 typedef enum {
     kNormal = 0x00034001,
     kHidden = 0x00034002,
-    kLocked = 0x00034003
+    kLocked = 0x00034003,
+    kCaptured = 0x00034004
 } MouseMode;
+
+typedef enum {
+    kMouseButtonLeft = 0,
+    kMouseButtonRight = 1,
+    kMouseButtonMiddle = 2,
+    kMouseButton4 = 3,
+    kMouseButton5 = 4,
+    kMouseButton6 = 5,
+    kMouseButton7 = 6,
+    kMouseButton8 = 7
+} MouseButton;
 
 typedef struct {
     int width;
@@ -202,50 +214,78 @@ if not lib.LoadGlfw(glfwLibPath) then
     error("Unable to load GLFW symbols from '" .. glfwLibPath .. "'")
 end
 
---- Kiso window enumerators.
+--- KISO window enumerators.
 --- @class kisoWindowEnum
 M.enum = {}
 
 --- Linux-only option on what display server to use.
 --- @enum PlatformPreference
 M.enum.platformPreference = {
-    --- Prefer X11
+    --- Prefer X11.
     X11 = ffi.C.kX11,
-    --- Prefer Wayland
+    --- Prefer Wayland.
     Wayland = ffi.C.kWayland,
-    --- Any platform
+    --- Any platform.
     Any = ffi.C.kAnyPlatform
 }
 
 --- OpenGL rendering API.
 --- @enum OpenGlApi
 M.enum.openGlApi = {
-    --- No OpenGL
+    --- No OpenGL.
     NoOpenGl = ffi.C.kNoOpenGl,
-    --- OpenGL
+    --- OpenGL.
     OpenGl = ffi.C.kOpenGl,
-    --- OpenGL ES
+    --- OpenGL ES.
     OpenGlEs = ffi.C.kOpenGlEs
 }
 
 --- Window display mode.
 --- @enum WindowMode
 M.enum.mode = {
-    --- Windowed mode
+    --- Windowed mode.
     Windowed = ffi.C.kWindowed,
-    --- Borderless fullscreen
+    --- Borderless fullscreen.
     BorderlessFullscreen = ffi.C.kBorderlessFullscreen,
-    --- Exclusive fullscreen
+    --- Exclusive fullscreen.
     ExclusiveFullscreen = ffi.C.kExclusiveFullscreen
 }
 
+--- Mouse mode
 --- @enum MouseMode
 M.enum.mouseMode = {
+    --- Normal mode.
     Normal = ffi.C.kNormal,
+    --- The mouse is hidden.
     Hidden = ffi.C.kHidden,
-    Locked = ffi.C.kLocked
+    --- The mouse is hidden and locked.
+    Locked = ffi.C.kLocked,
+    --- The mouse is visible but can't get outside the window.
+    Captured = ffi.C.kCaptured
 }
 
+--- Mouse button
+--- @enum MouseButton
+M.enum.mouseButton = {
+    --- Left mouse button.
+    Left = ffi.C.kMouseButtonLeft,
+    --- Right mouse button.
+    Right = ffi.C.kMouseButtonRight,
+    --- Middle mouse button.
+    Middle = ffi.C.kMouseButtonMiddle,
+    --- 1st extra mouse button.
+    Extra1 = ffi.C.kMouseButton4,
+    --- 2nd extra mouse button.
+    Extra2 = ffi.C.kMouseButton5,
+    --- 3rd extra mouse button.
+    Extra3 = ffi.C.kMouseButton6,
+    --- 4th extra mouse button.
+    Extra4 = ffi.C.kMouseButton7,
+    --- 5th extra mouse button.
+    Extra5 = ffi.C.kMouseButton8
+}
+
+--- Key mapping to integer
 --- @enum KeyMap
 M.enum.keyMap = {
     SPACE = 32,
@@ -346,41 +386,52 @@ M.enum.keyMap = {
     MENU = 348
 }
 
+--- State of key being pressed
 --- @enum KeyPressState
 M.enum.keyPressState = {
+    --- The key is not pressed
     Release = 0,
+    --- The key is pressed
     Press = 1,
+    --- The key is pressed and is repeating character (usually from holding the key)
     Repeat = 2
 }
 
+--- Type of message box option
 --- @enum MessageBoxOptionType
 M.enum.messageBoxOptionType = {
+    --- Message box with an OK button
     Ok = ffi.C.kOk,
+    --- Message box with OK and cancel button
     OkCancel = ffi.C.kOkCancel,
+    --- Message box with yes and no button
     YesNo = ffi.C.kYesNo,
+    --- Message box with yes, no, and cancel button
     YesNoCancel = ffi.C.kYesNoCancel
 }
 
+--- The button that is pressed on message box
 --- @enum MessageBoxOption
 M.enum.messageBoxOption = {
+    --- Cancel button
     Cancel = ffi.C.kCancel,
+    --- Yes button
     Yes = ffi.C.kYes,
+    --- No button
     No = ffi.C.kNo
 }
 
+--- Icon of message box
 --- @enum MessageBoxIcon
 M.enum.messageBoxIcon = {
+    --- Information icon
     Info = ffi.C.kInfo,
+    --- Warning icon
     Warning = ffi.C.kWarning,
+    --- Error icon
     Error = ffi.C.kError,
+    --- Question icon
     Question = ffi.C.kQuestion
-}
-
---- @enum MessageBoxResult
-M.enum.messageBoxResult = {
-    Cancel = 0,
-    Yes = 1,
-    No = 2
 }
 
 local function orDontCare(value)
@@ -391,43 +442,43 @@ local function orDontCare(value)
 end
 
 --- @class WindowCreateOption
---- Initial width of the window in screen coordinates. Overridden by the target monitor's desktop width in borderless fullscreen. Defaults to `800`.
+--- Initial width of the window in screen coordinates. Overridden by the target monitor's desktop width in borderless fullscreen. Defaults to 800.
 --- @field width integer?
---- Initial height of the window in screen coordinates. Overridden by the target monitor's desktop height in borderless fullscreen. Defaults to `600`.
+--- Initial height of the window in screen coordinates. Overridden by the target monitor's desktop height in borderless fullscreen. Defaults to 600.
 --- @field height integer?
---- UTF-8 encoded window title displayed in the title bar. Defaults to `"Window"`.
+--- UTF-8 encoded window title displayed in the title bar. Defaults to "Window".
 --- @field title string?
---- Whether the windowed-mode window can be resized by the user. Defaults to `true`.
+--- Whether the windowed-mode window can be resized by the user. Defaults to true.
 --- @field resizable boolean?
---- Whether the window is initially visible upon creation. Defaults to `true`.
+--- Whether the window is initially visible upon creation. Defaults to true.
 --- @field visible boolean?
---- Whether the window has standard OS decorations (border, title bar, close widget). Defaults to `true`.
+--- Whether the window has standard OS decorations (border, title bar, close widget). Defaults to true.
 --- @field decorated boolean?
---- Whether the window is given input focus when created. Defaults to `true`.
+--- Whether the window is given input focus when created. Defaults to true.
 --- @field focused boolean?
---- Whether the windowed-mode window stays above other regular windows (always-on-top). Defaults to `false`.
+--- Whether the windowed-mode window stays above other regular windows (always-on-top). Defaults to false.
 --- @field floating boolean?
---- Whether the windowed-mode window is maximized upon creation. Defaults to `false`.
+--- Whether the windowed-mode window is maximized upon creation. Defaults to false.
 --- @field maximized boolean?
---- Whether the window framebuffer supports per-pixel alpha transparency. Defaults to `false`.
+--- Whether the window framebuffer supports per-pixel alpha transparency. Defaults to false.
 --- @field transparent boolean?
---- Whether a fullscreen window automatically minimizes on focus loss. Defaults to `true`.
+--- Whether a fullscreen window automatically minimizes on focus loss. Defaults to true.
 --- @field auto_minimize boolean?
---- Whether mouse input passes through the window to windows behind it. Defaults to `false`.
+--- Whether mouse input passes through the window to windows behind it. Defaults to false.
 --- @field mouse_passthrough boolean?
---- Whether the window takes input focus when shown. Defaults to `true`.
+--- Whether the window takes input focus when shown. Defaults to true.
 --- @field focus_on_show boolean?
---- Graphics client API to initialize. Defaults to `enum.openGlApi.OpenGl`.
+--- Graphics client API to initialize. Defaults to enum.openGlApi.OpenGl.
 --- @field opengl_api OpenGlApi?
---- Client API major version number to request (ignored when `opengl_api` is `NoOpenGl`). Defaults to `3`.
+--- Client API major version number to request (ignored when opengl_api is NoOpenGl). Defaults to 3.
 --- @field opengl_major integer?
---- Client API minor version number to request (ignored when `opengl_api` is `NoOpenGl`). Defaults to `3`.
+--- Client API minor version number to request (ignored when opengl_api is NoOpenGl). Defaults to 3.
 --- @field opengl_minor integer?
---- Zero-based index of the target monitor for fullscreen modes (`0` is the primary monitor). Defaults to `0`.
+--- Zero-based index of the target monitor for fullscreen modes (0 is the primary monitor). Defaults to 0.
 --- @field monitor_index integer?
---- Display mode of the window. Defaults to `enum.mode.Windowed`.
+--- Display mode of the window. Defaults to enum.mode.Windowed.
 --- @field mode WindowMode?
---- Desired refresh rate in Hz for exclusive fullscreen mode (`0` or negative lets the system pick the best match). Ignored in windowed and borderless fullscreen modes. Defaults to `0`.
+--- Desired refresh rate (0 or negative lets the system pick the best match). Ignored in windowed and borderless fullscreen modes. Defaults to 0.
 --- @field refresh_rate integer?
 
 --- Window handle.
@@ -463,6 +514,8 @@ function M.fini()
     lib.Finalize()
 end
 
+--- Poll the events.
+--- This function is automatically appended to kiso.callbacks.preUpdate when initializing.
 function M.pollEvents()
     lib.PollEvents()
 end
@@ -606,14 +659,30 @@ function M.new(option)
     return window
 end
 
+--- Mark the window to be destroyed after the postUpdate callback run.
+--- @param handle WindowHandle Window to be destroyed.
 function M.destroy(handle)
     lib.SetWindowShouldClose(handle, 1)
 end
 
+--- Unmark the window from being destroyed if marked by destroy function or the user/os.
+--- @param handle WindowHandle Window to keep alive.
 function M.keepAlive(handle)
     lib.SetWindowShouldClose(handle, 0)
 end
 
+--- Represents a monitor information.
+--- @class MonitorInformation
+--- @field index integer Index of the monitor.
+--- @field name string Name of the monitor or "".
+--- @field x integer X position of the monitor in case there is multiple.
+--- @field y integer Y position of the monitor in case there is multiple.
+--- @field width integer Width of the monitor.
+--- @field height integer Height of the monitor.
+--- @field refreshRate integer Refresh rate of a monitor.
+--- @field isPrimary boolean Is the monitor a primary monitor.
+
+--- @return MonitorInformation
 local function monitorToTable(monitor)
     return {
         index = monitor.index,
@@ -623,10 +692,12 @@ local function monitorToTable(monitor)
         width = monitor.width,
         height = monitor.height,
         refreshRate = monitor.refresh_rate,
-        isPrimary = monitor.is_primary,
+        isPrimary = monitor.is_primary == 1,
     }
 end
 
+--- Get all monitor informations.
+--- @return MonitorInformation[] MonitorInformation Information of the monitors.
 function M.getMonitors()
     local count = ffi.new("int[1]", 0)
     local monitors = lib.GetMonitors(count)
@@ -646,6 +717,16 @@ function M.getMonitors()
     return result
 end
 
+--- Represents a video mode information.
+--- @class VideoModeInformation
+--- @field width integer Width of the monitor.
+--- @field height integer Height of the monitor.
+--- @field refreshRate integer Refresh rate of a monitor.
+--- @field redBits integer Bit depth of the color red.
+--- @field greenBits integer Bit depth of the color green.
+--- @field blueBits integer Bit depth of the color blue.
+
+--- @return VideoModeInformation
 local function videoModeToTable(mode)
     return {
         width = mode.width,
@@ -657,6 +738,8 @@ local function videoModeToTable(mode)
     }
 end
 
+--- @param monitorIndex integer Index of the monitor to query video mode information.
+--- @return VideoModeInformation VideoModeInformation Information of the monitor's video modes.
 function M.getAvailableVideoModes(monitorIndex)
     monitorIndex = monitorIndex or 0
     local count = ffi.new("int[1]", 0)
@@ -681,10 +764,16 @@ function M.getCurrentVideoMode(monitorIndex)
     return videoModeToTable(mode)
 end
 
+--- Find the monitor that the window is on by the space they take on each monitor.
+--- @param handle WindowHandle Window that you want to check.
+--- @return integer Index of the monitor that the window is in the most.
 function M.getMonitor(handle)
-    return tonumber(lib.GetWindowMonitorIndex(handle))
+    return tonumber(lib.GetWindowMonitorIndex(handle)) or 0
 end
 
+--- Get position of a window.
+--- @param handle WindowHandle Window to get the position.
+--- @return { x: integer, y: integer } WindowPosition
 function M.getPosition(handle)
     local pos = lib.GetWindowPos(handle)
     return {
@@ -693,14 +782,20 @@ function M.getPosition(handle)
     }
 end
 
-function M.setPosition(handle, x, y)
+--- Set position of a window.
+--- @param handle WindowHandle Window to set the position.
+--- @param position { x: integer, y: integer } Position to set to.
+function M.setPosition(handle, position)
     local pos = ffi.new("Vector2", {
-        x = x,
-        y = y
+        x = position.x,
+        y = position.y
     })
     lib.SetWindowPos(handle, pos)
 end
 
+--- Get size of a window.
+--- @param handle WindowHandle Window to get the size.
+--- @return { width: integer, height: integer } WindowSize
 function M.getSize(handle)
     local size = lib.GetWindowSize(handle)
     return {
@@ -709,23 +804,36 @@ function M.getSize(handle)
     }
 end
 
-function M.setSize(handle, width, height)
-    local size = ffi.new("Vector2", {
-        x = width,
-        y = height
+--- Set size of a window.
+--- @param handle WindowHandle Window to set the size.
+--- @param size { width: integer, height: integer } Size to set to.
+function M.setSize(handle, size)
+    local sizeNative = ffi.new("Vector2", {
+        x = size.width,
+        y = size.height
     })
-    lib.SetWindowSize(handle, size)
+    lib.SetWindowSize(handle, sizeNative)
 end
 
+--- Get title of a window.
+--- @param handle WindowHandle Window to get the title.
+--- @return string Title Window title.
 function M.getTitle(handle)
     local title = lib.GetTitle(handle)
-    return title ~= nil and ffi.string(title) or nil
+    return title ~= nil and ffi.string(title) or ""
 end
 
+--- Set title of a window.
+--- @param handle WindowHandle Window to set the title.
+--- @param title string Window title to set to
 function M.setTitle(handle, title)
     lib.SetTitle(handle, title)
 end
 
+--- Set icon of a window.
+--- @param handle WindowHandle Window to set the icon.
+--- @param imageData string Window icon to set to in byte from PNG or other format directly.
+--- @return string? Error Error if there's any.
 function M.setIcon(handle, imageData)
     if type(imageData) ~= "string" or #imageData == 0 then
         return "Invalid icon data"
@@ -739,6 +847,13 @@ function M.setIcon(handle, imageData)
     return error ~= nil and ffi.string(error) or nil
 end
 
+--- Set mode of a window.
+--- @param handle WindowHandle Window to set the icon.
+--- @param mode WindowMode? Mode of the window. Default to windowed.
+--- @param monitorIndex integer? Index of a monitor to move to if not windowed mode. Default to 0.
+--- @param width integer? Width of the window if windowed mode. Default to 1280.
+--- @param height integer? Height of the window if windowed mode. Default to 720.
+--- @param refreshRate integer? Refresh rate of a window. -1 for letting the OS decide it. Default to -1.
 function M.setMode(handle, mode, monitorIndex, width, height, refreshRate)
     mode = mode or M.enum.mode.Windowed
     monitorIndex = monitorIndex or 0
@@ -756,30 +871,48 @@ function M.setMode(handle, mode, monitorIndex, width, height, refreshRate)
     )
 end
 
+--- Get whether if the window is fullscreen, windowed, or borderless fullscreen.
+--- @param handle WindowHandle Window to get the current mode.
+--- @return WindowMode Mode Current mode of the window.
 function M.getMode(handle)
+    --- @type WindowMode
     return tonumber(lib.GetWindowMode(handle))
 end
 
+--- Maximize the window.
+--- @param handle WindowHandle Window to maximize.
 function M.maximize(handle)
     lib.Maximize(handle)
 end
 
+--- Minimize the window.
+--- @param handle WindowHandle Window to minimize.
 function M.minimize(handle)
     lib.Minimize(handle)
 end
 
+--- Restore the window from maximize or minimize.
+--- @param handle WindowHandle Window to restore.
 function M.restore(handle)
     lib.Restore(handle)
 end
 
+--- Show the window.
+--- @param handle WindowHandle Window to show.
 function M.show(handle)
     lib.Show(handle)
 end
 
+--- Hide the window.
+--- @param handle WindowHandle Window to hide.
 function M.hide(handle)
     lib.Hide(handle)
 end
 
+--- Get position of a cursor inside a window relative to the window.
+--- The result value will not be capped to the window if the mouse mode is locked.
+--- @param handle WindowHandle Window to get the position of a cursor.
+--- @return { x: number, y: number } CursorPosition Position of a cursor.
 function M.getCursorPosition(handle)
     local pos = lib.GetCursorPos(handle)
     return {
@@ -788,21 +921,31 @@ function M.getCursorPosition(handle)
     }
 end
 
-function M.setCursorPosition(handle, x, y)
+--- Set position of a cursor inside a window relative to the window.
+--- @param handle WindowHandle Window to set the position of a cursor.
+--- @param position { x: number, y: number } Position of a cursor to set to.
+function M.setCursorPosition(handle, position)
     local pos = ffi.new("Vector2Double", {
-        x = x,
-        y = y
+        x = position.x,
+        y = position.y
     })
     lib.SetCursorPos(handle, pos)
 end
 
+--- Set mode of a mouse/cursor.
+--- @param handle WindowHandle Window to set the mode of a mouse/cursor.
+--- @param mode MouseMode Mode of a mouse/cursor to set to.
 function M.setMouseMode(handle, mode)
     mode = mode or M.enum.mouseMode.Normal
     lib.SetMouseMode(handle, mode)
 end
 
+--- Get if a mouse button is down.
+--- @param handle WindowHandle Window to check a mouse button input.
+--- @param button MouseButton Button to check.
+--- @return boolean IsDown Is the mouse button down.
 function M.isMouseButtonDown(handle, button)
-    return lib.IsMouseButtonDown(handle, button)
+    return lib.IsMouseButtonDown(handle, button) == 1
 end
 
 local function getKeyCode(key)
@@ -827,24 +970,36 @@ local function getKeyCode(key)
     return M.enum.keyMap[key]
 end
 
+--- Get if a key is pressed.
+--- @param handle WindowHandle What window to check.
+--- @param key integer|string|KeyMap Key to check.
+--- @return boolean IsPressed Is the key pressed.
 function M.getKeyPressed(handle, key)
     local keyCode = getKeyCode(key)
     assert(keyCode, "Unknown key: " .. tostring(key))
-    return tonumber(lib.GetKeyPressed(handle, keyCode))
+    return tonumber(lib.GetKeyPressed(handle, keyCode)) == 1
 end
 
-function M.setResizeLimits(handle, minWidth, minHeight, maxWidth, maxHeight)
-    local min = ffi.new("Vector2", {
-        x = orDontCare(minWidth),
-        y = orDontCare(minHeight),
+--- Set limit of the window resize. Use nil if setting it to unlimited.
+--- @param handle WindowHandle What window to enforce the limit.
+--- @param min { width: integer?, height: integer? } Minimum size.
+--- @param max { width: integer?, height: integer? } Maximum size.
+function M.setResizeLimits(handle, min, max)
+    local minSmth = ffi.new("Vector2", {
+        x = orDontCare(min.width),
+        y = orDontCare(min.height),
     })
-    local max = ffi.new("Vector2", {
-        x = orDontCare(maxWidth),
-        y = orDontCare(maxHeight),
+    local maxSmth = ffi.new("Vector2", {
+        x = orDontCare(max.width),
+        y = orDontCare(min.height),
     })
-    lib.SetResizeLimits(handle, min, max)
+    lib.SetResizeLimits(handle, minSmth, maxSmth)
 end
 
+--- Set aspect ratio of the window that it should be in when resized. Set both to nil to remove the limit.
+--- @param handle WindowHandle What window to enforce the aspect ratio.
+--- @param numerator integer? Numerator of the aspect ratio.
+--- @param denominator integer? Denominator of the aspect ratio.
 function M.setResizeAspectRatio(handle, numerator, denominator)
     if numerator == nil and denominator == nil then
         numerator = -1
@@ -861,13 +1016,13 @@ function M.setResizeAspectRatio(handle, numerator, denominator)
     lib.SetResizeAspectRatio(handle, ratio)
 end
 
---- Show a message box.
---- @param title string
---- @param description string
---- @param options MessageBoxOptionType?
---- @param icon MessageBoxIcon?
---- @param defaultOption MessageBoxOption?
---- @return MessageBoxResult result
+--- Show a message box and wait for its result.
+--- @param title string Title of the message box.
+--- @param description string Description of the message box.
+--- @param options MessageBoxOptionType? Option that will appear on the message box.
+--- @param icon MessageBoxIcon? Icon that will show on the message box.
+--- @param defaultOption MessageBoxOption? Default option that will be selected (but not confirm).
+--- @return MessageBoxOption Result Result of the message box option. Will never be cancel if type YesNo is selected.
 function M.showMessageBox(title, description, options, icon, defaultOption)
     title = title or "Message Box"
     description = description or ""
@@ -883,16 +1038,16 @@ function M.showMessageBox(title, description, options, icon, defaultOption)
         icon,
         defaultOption
     ))
-    if result == 0 and options == M.enum.messageBoxOptionType.YesNo then
-        return M.enum.messageBoxResult.No
+    if result == M.enum.messageBoxOption.Cancel and options == M.enum.messageBoxOptionType.YesNo then
+        return M.enum.messageBoxOption.No
     end
 
-    if result == M.enum.messageBoxResult.Yes then
-        return M.enum.messageBoxResult.Yes
-    elseif result == M.enum.messageBoxResult.No then
-        return M.enum.messageBoxResult.No
+    if result == M.enum.messageBoxOption.Yes then
+        return M.enum.messageBoxOption.Yes
+    elseif result == M.enum.messageBoxOption.No then
+        return M.enum.messageBoxOption.No
     end
-    return M.enum.messageBoxResult.Cancel
+    return M.enum.messageBoxOption.Cancel
 end
 
 local function parseFilePaths(result)
@@ -905,38 +1060,31 @@ local function parseFilePaths(result)
     return paths
 end
 
---- File dialog options.
---- @class FileDialogOption
---- @field title string?
---- @field defaultPath string?
---- @field filters string[]?
---- @field filterDescription string?
---- @field multipleSelect boolean?
-
 --- Show an open-file dialog.
---- @param options FileDialogOption?
---- @return string|string[]|nil result Selected path(s), or nil if cancelled.
-function M.showFileDialog(options)
-    options = options or {}
-
-    local filters = options.filters or {}
+--- @param title string? Dialog title. Defaults to "Open File".
+--- @param defaultPath string? Initial directory or file path. Defaults to "".
+--- @param filters string[]? File filter patterns (e.g. { "*.png", "*.jpg" }). Each entry is a glob pattern.
+--- @param filterDescription string? Description displayed for the file filter (e.g. "Image Files").
+--- @param multipleSelect boolean? Allow selecting multiple files. Defaults to false.
+--- @return string|string[]|nil Result Selected path(s), or nil if cancelled.
+function M.showFileDialog(title, defaultPath, filters, filterDescription, multipleSelect)
+    filters = filters or {}
     local filterArray = nil
 
     if #filters > 0 then
         filterArray = ffi.new("const char *[?]", #filters)
-
         for i, filter in ipairs(filters) do
             filterArray[i - 1] = filter
         end
     end
 
     local result = lib.ShowFileDialog(
-        options.title or "Open File",
-        options.defaultPath or "",
+        title or "Open File",
+        defaultPath or "",
         filterArray,
         #filters,
-        options.filterDescription or "",
-        options.multipleSelect and 1 or 0
+        filterDescription or "",
+        multipleSelect and 1 or 0
     )
 
     if result == nil then
@@ -949,27 +1097,21 @@ function M.showFileDialog(options)
         return nil
     end
 
-    if options.multipleSelect then
+    if multipleSelect then
         return parseFilePaths(selected)
     end
 
     return selected
 end
 
---- Save-file dialog options.
---- @class SaveFileDialogOption
---- @field title string?
---- @field defaultPath string?
---- @field filters string[]?
---- @field filterDescription string?
-
 --- Show a save-file dialog.
---- @param options SaveFileDialogOption?
---- @return string? path Selected save path, or nil if cancelled.
-function M.showSaveFileDialog(options)
-    options = options or {}
-
-    local filters = options.filters or {}
+--- @param title string? Dialog title. Defaults to "Save File".
+--- @param defaultPath string? Initial directory or file path. Defaults to "".
+--- @param filters string[]? File filter patterns (e.g. { "*.png", "*.jpg" }). Each entry is a glob pattern.
+--- @param filterDescription string? Description displayed for the file filter (e.g. "Image Files").
+--- @return string? Path Selected save path, or nil if cancelled.
+function M.showSaveFileDialog(title, defaultPath, filters, filterDescription)
+    filters = filters or {}
     local filterArray = nil
 
     if #filters > 0 then
@@ -981,19 +1123,20 @@ function M.showSaveFileDialog(options)
     end
 
     local result = lib.ShowSaveFileDialog(
-        options.title or "Save File",
-        options.defaultPath or "",
+        title or "Save File",
+        defaultPath or "",
         filterArray,
         #filters,
-        options.filterDescription or ""
+        filterDescription or ""
     )
+
     return result ~= nil and ffi.string(result) or nil
 end
 
 --- Show a folder-selection dialog.
---- @param title string?
---- @param defaultPath string?
---- @return string? path Selected folder path, or nil if cancelled.
+--- @param title string? Title of the select folder dialog.
+--- @param defaultPath string? Default path.
+--- @return string? Path Selected folder path, or nil if cancelled.
 function M.showSelectFolderDialog(title, defaultPath)
     local result = lib.ShowSelectFolderDialog(
         title or "Select Folder",
@@ -1003,15 +1146,15 @@ function M.showSelectFolderDialog(title, defaultPath)
 end
 
 --- Show a text-input dialog.
---- @param title string?
---- @param message string?
---- @param defaultInput string?
---- @return string? input Entered text, or nil if cancelled.
+--- @param title string? Title of the input box.
+--- @param message string? Message or description.
+--- @param defaultInput string? Text to show on input before the input is being typed. nil for hidden input box for password if supported.
+--- @return string? Input Entered text, or nil if cancelled.
 function M.showInputBox(title, message, defaultInput)
     local result = lib.ShowInputBox(
-        title or "Input Box",
-        message or "Enter a value:",
-        defaultInput or ""
+        title,
+        message,
+        defaultInput
     )
     return result ~= nil and ffi.string(result) or nil
 end
@@ -1183,7 +1326,7 @@ function M.isFocused(handle)
     return lib.IsWindowFocused(handle)
 end
 
---- Any function that could possibly trigger the callback
+-- Any function that could possibly trigger the callback should have jit.off() because yes.
 for _, func in ipairs({
     M.setSize,
     M.setPosition,
