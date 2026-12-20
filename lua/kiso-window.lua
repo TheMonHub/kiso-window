@@ -868,6 +868,10 @@ function M.showMessageBox(title, description, options, icon, defaultOption)
         icon,
         defaultOption
     ))
+    if result == 0 and options == M.enum.messageBoxOptionType.YesNo then
+        return M.enum.messageBoxResult.No
+    end
+
     if result == M.enum.messageBoxResult.Yes then
         return M.enum.messageBoxResult.Yes
     elseif result == M.enum.messageBoxResult.No then

@@ -12,6 +12,33 @@ typedef struct {
     int saved_height;
 } WindowState;
 
+static GLFWwindow **g_windows = nullptr;
+static int g_window_count = 0;
+static int g_window_capacity = 0;
+
+static bool RegisterWindow(GLFWwindow *window) {
+    if (g_window_count == g_window_capacity) {
+        const int new_capacity = g_window_capacity ? g_window_capacity * 2 : 8;
+        GLFWwindow **grown = realloc(g_windows, sizeof(GLFWwindow *) * (size_t)new_capacity);
+        if (!grown) {
+            return false;
+        }
+        g_windows = grown;
+        g_window_capacity = new_capacity;
+    }
+    g_windows[g_window_count++] = window;
+    return true;
+}
+
+static void UnregisterWindow(const GLFWwindow *window) {
+    for (int i = 0; i < g_window_count; i++) {
+        if (g_windows[i] == window) {
+            g_windows[i] = g_windows[--g_window_count];
+            return;
+        }
+    }
+}
+
 static GLFWmonitor *GetCurrentMonitor(GLFWwindow *window) {
     int monitor_count;
     GLFWmonitor **monitors = glfwGetMonitors(&monitor_count);
@@ -77,6 +104,10 @@ int Initialize(const LinuxPlatform linux_platform) {
 }
 
 void Finalize() {
+    while (g_window_count > 0) {
+        DestroyWindow(g_windows[g_window_count - 1]);
+    }
+    free(g_windows);
     glfwTerminate();
     kiso_unload_glfw_symbols();
 }
@@ -166,6 +197,11 @@ GLFWwindow *CreateWindow(const WindowCreateOption *option) {
         glfwSetWindowUserPointer(window, state);
     }
 
+    if (!RegisterWindow(window)) {
+        free(glfwGetWindowUserPointer(window));
+        glfwDestroyWindow(window);
+        return nullptr;
+    }
     return window;
 }
 
@@ -226,17 +262,14 @@ void SetWindowMode(GLFWwindow *window, const WindowMode mode, const int monitor_
         case kBorderlessFullscreen:
         {
             if (vidmode) {
-                int monitorX, monitorY;
-                glfwGetMonitorPos(monitor, &monitorX, &monitorY);
-
                 glfwSetWindowMonitor(
                     window,
-                    nullptr,
-                    monitorX,
-                    monitorY,
+                    monitor,
+                    0,
+                    0,
                     vidmode->width,
                     vidmode->height,
-                    GLFW_DONT_CARE
+                    vidmode->refreshRate
                 );
             }
             break;
@@ -347,6 +380,7 @@ void SetWindowCloseCallback(GLFWwindow *window, void(*callback)(GLFWwindow *wind
 }
 
 void DestroyWindow(GLFWwindow *window) {
+    UnregisterWindow(window);
     free(glfwGetWindowUserPointer(window));
     glfwDestroyWindow(window);
 }
