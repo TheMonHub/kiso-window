@@ -475,7 +475,7 @@ local callbackRegistry = {}
 local callbackSetters = {}
 
 local function getWindowKey(handle)
-    return tostring(ffi.cast("void *", handle))
+    return "KISO window | " .. tostring(ffi.cast("void *", handle))
 end
 
 local function freeCallbackEntry(entry)
@@ -1166,6 +1166,22 @@ end
 --- @return boolean
 function M.isFocused(handle)
     return lib.IsWindowFocused(handle)
+end
+
+--- Any function that could possibly trigger the callback
+for _, func in ipairs({
+    M.setSize,
+    M.setPosition,
+    M.maximize,
+    M.minimize,
+    M.restore,
+    M.show,
+    M.hide,
+    M.setMode,
+    M.setTitle,
+    M.pollEvents
+}) do
+    jit.off(func)
 end
 
 return M
